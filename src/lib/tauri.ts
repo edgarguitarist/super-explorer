@@ -56,4 +56,19 @@ export const tauriApi = {
 
   readTextFile: (path: string) =>
     invoke<string>('read_text_file', { path }),
+
+  openFile: (path: string) =>
+    invoke<void>('open_file', { path }),
+
+  revealInExplorer: (path: string) =>
+    invoke<void>('reveal_in_explorer', { path }),
+
+  deleteEntries: (paths: string[]) =>
+    invoke<void>('delete_entries', { paths }),
+
+  renameEntry: (oldPath: string, newName: string) =>
+    invoke<string>('rename_entry', { oldPath, newName }),
+
+  createDirectory: (path: string) =>
+    invoke<void>('create_directory', { path }),
 }

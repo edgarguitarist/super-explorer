@@ -21,6 +21,8 @@ chrono = { version = "0.4", features = ["serde"] }
 sysinfo = "0.32"
 tokio = { version = "1", features = ["rt-multi-thread", "sync"] }
 portable-pty = "0.8"
+trash = "3"
+open = "5"
 
 [dev-dependencies]
 tempfile = "3"

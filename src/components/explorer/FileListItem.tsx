@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import {
   Archive,
   File,
@@ -45,31 +46,62 @@ interface FileListItemProps {
   totalDirSize: number
   onShiftSelect: (path: string) => void
   onPreview: (entry: FileEntry) => void
+  isRenaming?: boolean
+  onRenameCommit?: (newName: string) => void
+  onRenameCancel?: () => void
   style?: React.CSSProperties
 }
 
-export function FileListItem({ entry, maxSize, totalDirSize, onShiftSelect, onPreview, style }: FileListItemProps) {
+export function FileListItem({
+  entry,
+  maxSize,
+  totalDirSize,
+  onShiftSelect,
+  onPreview,
+  isRenaming = false,
+  onRenameCommit,
+  onRenameCancel,
+  style,
+}: FileListItemProps) {
   const { selectedPaths, select, navigate } = useExplorerStore()
   const scanning = useScanStore((s) => s.scans[entry.path]?.status === 'scanning')
   const isSelected = selectedPaths.has(entry.path)
   const Icon = getIcon(entry)
+  const inputRef = useRef<HTMLInputElement>(null)
 
   const sizeValue = entry.cached_size_bytes ?? entry.size_bytes
-
   const pct = totalDirSize > 0 && sizeValue != null
     ? Math.min(100, (sizeValue / totalDirSize) * 100)
     : null
 
+  // Auto-foco y selección inteligente al entrar en modo rename
+  useEffect(() => {
+    if (!isRenaming || !inputRef.current) return
+    inputRef.current.focus()
+    const name = entry.name
+    const dotIdx = entry.is_dir ? -1 : name.lastIndexOf('.')
+    inputRef.current.setSelectionRange(0, dotIdx > 0 ? dotIdx : name.length)
+  }, [isRenaming, entry.name, entry.is_dir])
+
+  function handleRenameKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      const newName = inputRef.current?.value.trim() ?? ''
+      if (newName && newName !== entry.name) onRenameCommit?.(newName)
+      else onRenameCancel?.()
+    }
+    if (e.key === 'Escape') { e.preventDefault(); onRenameCancel?.() }
+  }
+
   function handleClick(e: React.MouseEvent) {
     e.stopPropagation()
-    if (e.shiftKey) {
-      onShiftSelect(entry.path)
-    } else {
-      select(entry.path, e.ctrlKey || e.metaKey)
-    }
+    if (isRenaming) return
+    if (e.shiftKey) onShiftSelect(entry.path)
+    else select(entry.path, e.ctrlKey || e.metaKey)
   }
 
   function handleDoubleClick() {
+    if (isRenaming) return
     if (entry.is_dir) navigate(entry.path)
     else if (isPreviewable(entry)) onPreview(entry)
   }
@@ -87,7 +119,6 @@ export function FileListItem({ entry, maxSize, totalDirSize, onShiftSelect, onPr
     >
       {/* Checkbox + Ícono + Nombre */}
       <div className="flex items-center gap-2 flex-1 min-w-0">
-        {/* Checkbox visible en hover o cuando está seleccionado */}
         <div className="shrink-0 w-4 flex items-center justify-center">
           <input
             type="checkbox"
@@ -98,66 +129,72 @@ export function FileListItem({ entry, maxSize, totalDirSize, onShiftSelect, onPr
               ${isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
           />
         </div>
-        <Icon
-          size={16}
-          className={`shrink-0 ${entry.is_dir ? 'text-yellow-400' : 'text-gray-400'}`}
-        />
-        <span
-          className={`text-sm truncate ${entry.is_hidden ? 'opacity-50' : ''} ${isSelected ? 'text-white' : 'text-gray-200'}`}
-        >
-          {entry.name}
-        </span>
-        {entry.is_readonly && (
+        <Icon size={16} className={`shrink-0 ${entry.is_dir ? 'text-yellow-400' : 'text-gray-400'}`} />
+
+        {isRenaming ? (
+          <input
+            ref={inputRef}
+            type="text"
+            aria-label="Nuevo nombre"
+            defaultValue={entry.name}
+            onKeyDown={handleRenameKeyDown}
+            onBlur={() => onRenameCancel?.()}
+            onClick={(e) => e.stopPropagation()}
+            className="flex-1 min-w-0 text-sm bg-explorer-surface border border-blue-500 rounded px-1.5 py-0.5 text-white outline-none ring-1 ring-blue-500/50"
+          />
+        ) : (
+          <span className={`text-sm truncate ${entry.is_hidden ? 'opacity-50' : ''} ${isSelected ? 'text-white' : 'text-gray-200'}`}>
+            {entry.name}
+          </span>
+        )}
+
+        {!isRenaming && entry.is_readonly && (
           <span className="text-[10px] text-gray-600 shrink-0">RO</span>
         )}
       </div>
 
-      {/* Tipo */}
-      <div className="w-16 text-xs text-gray-500 shrink-0 uppercase">
-        {entry.is_dir ? 'Carpeta' : (entry.extension ?? '—')}
-      </div>
-
-      {/* Tamaño */}
-      <div className="w-20 text-xs text-right shrink-0 tabular-nums">
-        {entry.is_dir ? (
-          sizeValue != null ? (
-            <span className="text-gray-300">{formatBytes(sizeValue)}</span>
-          ) : scanning ? (
-            <Loader2 size={12} className="inline animate-spin text-blue-400" />
-          ) : (
-            <span className="text-gray-600">—</span>
-          )
-        ) : (
-          <span className="text-gray-300">{formatBytes(entry.size_bytes)}</span>
-        )}
-      </div>
-
-      {/* % en directorio */}
-      <div className="w-10 shrink-0">
-        {pct !== null ? (
-          <div className="flex items-center gap-1">
-            <div className="flex-1 h-1 rounded-full bg-explorer-border overflow-hidden">
-              <div
-                className={`h-full rounded-full ${pct > 70 ? 'bg-red-500' : pct > 40 ? 'bg-amber-500' : 'bg-blue-400'}`}
-                style={{ width: `${pct}%` }}
-              />
-            </div>
-            <span className="text-[10px] text-gray-600 w-7 text-right tabular-nums">
-              {pct < 1 ? '<1' : Math.round(pct)}%
-            </span>
+      {/* Columnas de metadatos — se ocultan durante rename para no distraer */}
+      {!isRenaming && (
+        <>
+          <div className="w-16 text-xs text-gray-500 shrink-0 uppercase">
+            {entry.is_dir ? 'Carpeta' : (entry.extension ?? '—')}
           </div>
-        ) : null}
-      </div>
-
-      {/* Barra de tamaño relativa */}
-      <div className="w-20 shrink-0">
-        <SizeBar value={sizeValue} max={maxSize} />
-      </div>
-
-      {/* Fecha modificación */}
-      <div className="w-36 text-xs text-gray-500 shrink-0 tabular-nums">
-        {formatDate(entry.modified_at)}
-      </div>
+          <div className="w-20 text-xs text-right shrink-0 tabular-nums">
+            {entry.is_dir ? (
+              sizeValue != null ? (
+                <span className="text-gray-300">{formatBytes(sizeValue)}</span>
+              ) : scanning ? (
+                <Loader2 size={12} className="inline animate-spin text-blue-400" />
+              ) : (
+                <span className="text-gray-600">—</span>
+              )
+            ) : (
+              <span className="text-gray-300">{formatBytes(entry.size_bytes)}</span>
+            )}
+          </div>
+          <div className="w-10 shrink-0">
+            {pct !== null && (
+              <div className="flex items-center gap-1">
+                <div className="flex-1 h-1 rounded-full bg-explorer-border overflow-hidden">
+                  <div
+                    className={`h-full rounded-full ${pct > 70 ? 'bg-red-500' : pct > 40 ? 'bg-amber-500' : 'bg-blue-400'}`}
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+                <span className="text-[10px] text-gray-600 w-7 text-right tabular-nums">
+                  {pct < 1 ? '<1' : Math.round(pct)}%
+                </span>
+              </div>
+            )}
+          </div>
+          <div className="w-20 shrink-0">
+            <SizeBar value={sizeValue} max={maxSize} />
+          </div>
+          <div className="w-36 text-xs text-gray-500 shrink-0 tabular-nums">
+            {formatDate(entry.modified_at)}
+          </div>
+        </>
+      )}
     </div>
   )
 }

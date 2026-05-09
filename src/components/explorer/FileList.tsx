@@ -1,15 +1,18 @@
 import { useRef, useState, useEffect, useCallback, useMemo } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { AlertCircle, FolderOpen } from 'lucide-react'
+import { AlertCircle, FolderOpen, Trash2 } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
 import { ColumnHeader } from './ColumnHeader'
 import { ContextMenu } from './ContextMenu'
 import { FileListItem } from './FileListItem'
 import { FileGridItem } from './FileGridItem'
 import { PreviewModal, isPreviewable } from './PreviewModal'
+import { PropertiesModal } from './PropertiesModal'
 import { Spinner } from '@/components/ui/Spinner'
 import { useFileList } from '@/hooks/useFileList'
 import { useExplorerStore } from '@/stores/explorerStore'
 import { useSettingsStore } from '@/stores/settingsStore'
+import { tauriApi } from '@/lib/tauri'
 import type { FileEntry } from '@/types/fs'
 
 interface ContextMenuState {
@@ -25,19 +28,23 @@ interface DragRect {
   height: number
 }
 
-// Altura fija de cada fila en vista detalles (h-9 = 36px)
 const DETAILS_ITEM_HEIGHT = 36
 
 export function FileList() {
   const { entries, maxSize, isLoading, isError, error, refetch } = useFileList()
-  const { clearSelection, selectRange, selectAll, setSelectedPaths, lastSelectedPath } = useExplorerStore()
+  const { currentPath, clearSelection, selectRange, selectAll, setSelectedPaths, selectedPaths, lastSelectedPath } = useExplorerStore()
   const { viewMode, thumbnailSize } = useSettingsStore()
+  const queryClient = useQueryClient()
+
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null)
   const [previewEntry, setPreviewEntry] = useState<FileEntry | null>(null)
+  const [propertiesEntry, setPropertiesEntry] = useState<FileEntry | null>(null)
+  const [deleteTargets, setDeleteTargets] = useState<string[] | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [renamingPath, setRenamingPath] = useState<string | null>(null)
   const [dragRect, setDragRect] = useState<DragRect | null>(null)
 
   const parentRef = useRef<HTMLDivElement>(null)
-  // Ref para evitar que el click de fondo borre la selección después de un drag
   const suppressNextClick = useRef(false)
   const dragStartRef = useRef<{ x: number; y: number } | null>(null)
 
@@ -45,61 +52,107 @@ export function FileList() {
     () => entries.reduce((acc, e) => acc + (e.cached_size_bytes ?? e.size_bytes ?? 0), 0),
     [entries]
   )
-
   const orderedPaths = useMemo(() => entries.map((e) => e.path), [entries])
   const mediaEntries = useMemo(() => entries.filter(isPreviewable), [entries])
 
   const handleShiftSelect = useCallback(
-    (targetPath: string) => {
-      selectRange(lastSelectedPath ?? targetPath, targetPath, orderedPaths)
-    },
+    (targetPath: string) => selectRange(lastSelectedPath ?? targetPath, targetPath, orderedPaths),
     [lastSelectedPath, orderedPaths, selectRange]
   )
+  const handlePreview = useCallback((entry: FileEntry) => setPreviewEntry(entry), [])
 
-  const handlePreview = useCallback((entry: FileEntry) => {
-    setPreviewEntry(entry)
-  }, [])
-
-  // Ctrl+A / Escape
+  // ── Teclado global ────────────────────────────────────────────────────────────
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
+      const active = document.activeElement
+      const typing = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement
+      if (typing) return
+
       if ((e.ctrlKey || e.metaKey) && e.key === 'a') {
         e.preventDefault()
         selectAll(orderedPaths)
       }
       if (e.key === 'Escape') {
-        if (previewEntry) setPreviewEntry(null)
-        else clearSelection()
+        if (renamingPath) { setRenamingPath(null); return }
+        if (deleteTargets) { setDeleteTargets(null); return }
+        if (propertiesEntry) { setPropertiesEntry(null); return }
+        if (previewEntry) { setPreviewEntry(null); return }
+        clearSelection()
+      }
+      // F2 → renombrar el item seleccionado (solo si hay exactamente uno)
+      if (e.key === 'F2') {
+        if (selectedPaths.size === 1) {
+          const [path] = selectedPaths
+          setRenamingPath(path)
+        }
+      }
+      // Delete → eliminar seleccionados
+      if (e.key === 'Delete' && selectedPaths.size > 0) {
+        setDeleteTargets([...selectedPaths])
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [orderedPaths, selectAll, clearSelection, previewEntry])
+  }, [orderedPaths, selectAll, clearSelection, previewEntry, propertiesEntry, deleteTargets, renamingPath, selectedPaths])
+
+  // ── Renombrar ─────────────────────────────────────────────────────────────────
+  async function handleRenameCommit(oldPath: string, newName: string) {
+    setRenamingPath(null)
+    try {
+      await tauriApi.renameEntry(oldPath, newName)
+      await queryClient.invalidateQueries({ queryKey: ['directory', currentPath] })
+    } catch (err) {
+      alert(`Error al renombrar: ${err}`)
+    }
+  }
+
+  // ── Eliminar ──────────────────────────────────────────────────────────────────
+  async function confirmDelete() {
+    if (!deleteTargets) return
+    setDeleteError(null)
+    try {
+      await tauriApi.deleteEntries(deleteTargets)
+      clearSelection()
+      setDeleteTargets(null)
+      await queryClient.invalidateQueries({ queryKey: ['directory', currentPath] })
+    } catch (err) {
+      setDeleteError(String(err))
+    }
+  }
+
+  // ── Nueva carpeta ─────────────────────────────────────────────────────────────
+  async function handleNewFolder() {
+    let name = 'Nueva carpeta'
+    let counter = 2
+    const existing = new Set(entries.map((e) => e.name.toLowerCase()))
+    while (existing.has(name.toLowerCase())) {
+      name = `Nueva carpeta (${counter++})`
+    }
+    const newPath = `${currentPath}\\${name}`
+    try {
+      await tauriApi.createDirectory(newPath)
+      await queryClient.invalidateQueries({ queryKey: ['directory', currentPath] })
+      // Pequeño delay para que la lista se actualice antes de iniciar rename
+      setTimeout(() => setRenamingPath(newPath), 100)
+    } catch (err) {
+      alert(`Error al crear carpeta: ${err}`)
+    }
+  }
 
   // ── Rubber band selection ─────────────────────────────────────────────────────
-
-  /**
-   * En vista detalles: cálculo por índice — cubre items fuera del viewport virtualizado.
-   * En vista grid: hit-test por DOM — todos los items están en el DOM.
-   */
   const computeHitPaths = useCallback(
     (selLeft: number, selTop: number, selRight: number, selBottom: number): string[] => {
       const container = parentRef.current
       if (!container) return []
-
       if (viewMode === 'details') {
         const cr = container.getBoundingClientRect()
         const scroll = container.scrollTop
-        // Convertir coords de viewport → coords dentro del contenedor con scroll
         const topInContainer = Math.max(0, selTop - cr.top) + scroll
         const bottomInContainer = Math.max(0, selBottom - cr.top) + scroll
         const startIdx = Math.max(0, Math.floor(topInContainer / DETAILS_ITEM_HEIGHT))
         const endIdx = Math.min(entries.length - 1, Math.floor(bottomInContainer / DETAILS_ITEM_HEIGHT))
-        return startIdx <= endIdx
-          ? entries.slice(startIdx, endIdx + 1).map((e) => e.path)
-          : []
+        return startIdx <= endIdx ? entries.slice(startIdx, endIdx + 1).map((e) => e.path) : []
       } else {
-        // Grid: todos los items están en el DOM con data-path
         const items = container.querySelectorAll<HTMLElement>('[data-path]')
         const paths: string[] = []
         items.forEach((el) => {
@@ -116,14 +169,9 @@ export function FileList() {
 
   const handleContainerMouseDown = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
-      // Solo botón izquierdo
       if (e.button !== 0) return
-      // Si el click fue sobre un item (no el fondo), no iniciar drag
       if ((e.target as HTMLElement).closest('[data-path]')) return
-
-      if (!e.ctrlKey && !e.metaKey) {
-        clearSelection()
-      }
+      if (!e.ctrlKey && !e.metaKey) clearSelection()
 
       const startX = e.clientX
       const startY = e.clientY
@@ -135,10 +183,7 @@ export function FileList() {
         const top = Math.min(dragStartRef.current.y, ev.clientY)
         const right = Math.max(dragStartRef.current.x, ev.clientX)
         const bottom = Math.max(dragStartRef.current.y, ev.clientY)
-
-        // Umbral mínimo de 4px para activar el rectángulo visual
         if (right - left < 4 && bottom - top < 4) return
-
         suppressNextClick.current = true
         setDragRect({ left, top, width: right - left, height: bottom - top })
         setSelectedPaths(computeHitPaths(left, top, right, bottom))
@@ -158,11 +203,7 @@ export function FileList() {
   )
 
   function handleBackgroundClick() {
-    // Suprimir si venimos de un drag-select (evita borrar la selección al soltar)
-    if (suppressNextClick.current) {
-      suppressNextClick.current = false
-      return
-    }
+    if (suppressNextClick.current) { suppressNextClick.current = false; return }
     clearSelection()
     setContextMenu(null)
   }
@@ -204,10 +245,87 @@ export function FileList() {
 
   if (entries.length === 0) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center gap-2 text-gray-600">
-        <FolderOpen size={40} />
-        <p className="text-sm">Carpeta vacía</p>
-      </div>
+      <>
+        <div className="flex-1 flex flex-col items-center justify-center gap-2 text-gray-600">
+          <FolderOpen size={40} />
+          <p className="text-sm">Carpeta vacía</p>
+          <button
+            type="button"
+            onClick={handleNewFolder}
+            className="text-xs text-blue-400 hover:underline mt-1"
+          >
+            Nueva carpeta
+          </button>
+        </div>
+        {renderModals()}
+      </>
+    )
+  }
+
+  function renderModals() {
+    return (
+      <>
+        {/* Modal de propiedades */}
+        {propertiesEntry && (
+          <PropertiesModal entry={propertiesEntry} onClose={() => setPropertiesEntry(null)} />
+        )}
+
+        {/* Diálogo de confirmación de borrado */}
+        {deleteTargets && (
+          <div
+            className="fixed inset-0 bg-black/60 flex items-center justify-center z-50"
+            onClick={() => { setDeleteTargets(null); setDeleteError(null) }}
+          >
+            <div
+              className="bg-gray-800 border border-explorer-border rounded-lg shadow-2xl w-[380px] p-5"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-9 h-9 rounded-full bg-red-500/15 flex items-center justify-center shrink-0">
+                  <Trash2 size={18} className="text-red-400" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold text-white">Eliminar elementos</h3>
+                  <p className="text-xs text-gray-400 mt-0.5">
+                    {deleteTargets.length === 1
+                      ? <>¿Enviar <span className="text-gray-200 font-mono">{deleteTargets[0].split('\\').pop()}</span> a la Papelera?</>
+                      : <>¿Enviar <span className="text-white font-semibold">{deleteTargets.length} elementos</span> a la Papelera?</>
+                    }
+                  </p>
+                </div>
+              </div>
+              {deleteError && (
+                <p className="text-xs text-red-400 mb-3 px-1">{deleteError}</p>
+              )}
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => { setDeleteTargets(null); setDeleteError(null) }}
+                  className="px-4 py-1.5 text-xs border border-explorer-border rounded text-gray-300 hover:bg-explorer-hover transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmDelete}
+                  className="px-4 py-1.5 text-xs bg-red-600 hover:bg-red-500 rounded text-white transition-colors font-medium"
+                >
+                  Enviar a Papelera
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Modal de vista previa multimedia */}
+        {previewEntry && (
+          <PreviewModal
+            entry={previewEntry}
+            mediaEntries={mediaEntries}
+            onClose={() => setPreviewEntry(null)}
+          />
+        )}
+      </>
     )
   }
 
@@ -215,7 +333,6 @@ export function FileList() {
   if (viewMode === 'grid') {
     return (
       <>
-        {/* Rectángulo de selección por arrastre (viewport-fixed) */}
         {dragRect && (
           <div
             className="pointer-events-none fixed z-50 border border-blue-500 bg-blue-500/10"
@@ -241,6 +358,9 @@ export function FileList() {
                   thumbnailSize={thumbnailSize}
                   onShiftSelect={handleShiftSelect}
                   onPreview={handlePreview}
+                  isRenaming={renamingPath === entry.path}
+                  onRenameCommit={(newName) => handleRenameCommit(entry.path, newName)}
+                  onRenameCancel={() => setRenamingPath(null)}
                 />
               </div>
             ))}
@@ -248,27 +368,25 @@ export function FileList() {
           {contextMenu && (
             <ContextMenu
               entry={contextMenu.entry}
+              selectedPaths={selectedPaths}
               x={contextMenu.x}
               y={contextMenu.y}
               onClose={() => setContextMenu(null)}
+              onRename={() => setRenamingPath(contextMenu.entry.path)}
+              onDelete={setDeleteTargets}
+              onProperties={() => setPropertiesEntry(contextMenu.entry)}
+              onNewFolder={handleNewFolder}
             />
           )}
         </div>
-        {previewEntry && (
-          <PreviewModal
-            entry={previewEntry}
-            mediaEntries={mediaEntries}
-            onClose={() => setPreviewEntry(null)}
-          />
-        )}
+        {renderModals()}
       </>
     )
   }
 
-  // ── Vista Detalles (lista virtualizada) ───────────────────────────────────────
+  // ── Vista Detalles ────────────────────────────────────────────────────────────
   return (
     <>
-      {/* Rectángulo de selección por arrastre (viewport-fixed) */}
       {dragRect && (
         <div
           className="pointer-events-none fixed z-50 border border-blue-500 bg-blue-500/10"
@@ -277,7 +395,6 @@ export function FileList() {
       )}
 
       <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
-        {/* Headers de columna */}
         <div className="flex items-center h-8 px-3 gap-3 bg-explorer-surface border-b border-explorer-border shrink-0">
           <div className="w-4 shrink-0" />
           <div className="flex-1">
@@ -298,7 +415,6 @@ export function FileList() {
           </div>
         </div>
 
-        {/* Lista virtualizada */}
         <div
           ref={parentRef}
           className="flex-1 overflow-auto"
@@ -328,6 +444,9 @@ export function FileList() {
                     totalDirSize={totalDirSize}
                     onShiftSelect={handleShiftSelect}
                     onPreview={handlePreview}
+                    isRenaming={renamingPath === entry.path}
+                    onRenameCommit={(newName) => handleRenameCommit(entry.path, newName)}
+                    onRenameCancel={() => setRenamingPath(null)}
                   />
                 </div>
               )
@@ -338,20 +457,19 @@ export function FileList() {
         {contextMenu && (
           <ContextMenu
             entry={contextMenu.entry}
+            selectedPaths={selectedPaths}
             x={contextMenu.x}
             y={contextMenu.y}
             onClose={() => setContextMenu(null)}
+            onRename={() => setRenamingPath(contextMenu.entry.path)}
+            onDelete={setDeleteTargets}
+            onProperties={() => setPropertiesEntry(contextMenu.entry)}
+            onNewFolder={handleNewFolder}
           />
         )}
       </div>
 
-      {previewEntry && (
-        <PreviewModal
-          entry={previewEntry}
-          mediaEntries={mediaEntries}
-          onClose={() => setPreviewEntry(null)}
-        />
-      )}
+      {renderModals()}
     </>
   )
 }

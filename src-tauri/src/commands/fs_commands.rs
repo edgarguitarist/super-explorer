@@ -160,6 +160,57 @@ pub fn read_text_file(path: String) -> Result<String, String> {
         .map_err(|e: std::convert::Infallible| e.to_string())
 }
 
+/// Abre un archivo con la aplicación predeterminada del sistema
+#[tauri::command]
+pub fn open_file(path: String) -> Result<(), String> {
+    open::that(&path).map_err(|e| e.to_string())
+}
+
+/// Abre el Explorador de Windows y selecciona el archivo/carpeta
+#[tauri::command]
+pub fn reveal_in_explorer(path: String) -> Result<(), String> {
+    std::process::Command::new("explorer")
+        .arg(format!("/select,{}", path))
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+/// Envía archivos o carpetas a la Papelera de Reciclaje (no borrado permanente)
+#[tauri::command]
+pub fn delete_entries(paths: Vec<String>) -> Result<(), String> {
+    for path in &paths {
+        trash::delete(path)
+            .map_err(|e| format!("Error eliminando '{}': {}", path, e))?;
+    }
+    Ok(())
+}
+
+/// Renombra un archivo o carpeta dentro de su directorio padre
+#[tauri::command]
+pub fn rename_entry(old_path: String, new_name: String) -> Result<String, String> {
+    let new_name = new_name.trim().to_string();
+    if new_name.is_empty() {
+        return Err("El nombre no puede estar vacío".to_string());
+    }
+    let old = std::path::Path::new(&old_path);
+    let parent = old
+        .parent()
+        .ok_or_else(|| "No se puede obtener el directorio padre".to_string())?;
+    let new_path = parent.join(&new_name);
+    if new_path.exists() {
+        return Err(format!("Ya existe '{}' en esta ubicación", new_name));
+    }
+    std::fs::rename(old, &new_path).map_err(|e| e.to_string())?;
+    Ok(new_path.to_string_lossy().to_string())
+}
+
+/// Crea un nuevo directorio en la ruta especificada
+#[tauri::command]
+pub fn create_directory(path: String) -> Result<(), String> {
+    std::fs::create_dir(&path).map_err(|e| e.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
