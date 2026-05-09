@@ -11,6 +11,9 @@ export type ThumbnailState =
 
 const FRAME_COUNT = 6
 
+// Cache de miniaturas ya extraídas — evita re-extraer al hacer scroll
+const cache = new Map<string, ThumbnailState>()
+
 function captureFrameAt(video: HTMLVideoElement, time: number, w: number, h: number): Promise<string> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
@@ -38,25 +41,42 @@ function captureFrameAt(video: HTMLVideoElement, time: number, w: number, h: num
 export function useThumbnail(path: string, ext: string | null): ThumbnailState {
   const lext = (ext ?? '').toLowerCase()
 
-  const [state, setState] = useState<ThumbnailState>(() =>
-    IMG_EXTS.has(lext)
-      ? { type: 'image', url: convertFileSrc(path) }
-      : VIDEO_EXTS.has(lext)
-        ? { type: 'video', firstFrame: '', frames: [] }
-        : { type: 'none' }
-  )
+  const [state, setState] = useState<ThumbnailState>(() => {
+    if (IMG_EXTS.has(lext)) return { type: 'image', url: convertFileSrc(path) }
+    if (VIDEO_EXTS.has(lext)) return cache.get(path) ?? { type: 'video', firstFrame: '', frames: [] }
+    return { type: 'none' }
+  })
 
   useEffect(() => {
     if (!VIDEO_EXTS.has(lext)) return
+
+    // Si ya está en caché, aplicar inmediatamente sin re-extraer
+    const cached = cache.get(path)
+    if (cached) {
+      setState(cached)
+      return
+    }
 
     let cancelled = false
     const video = document.createElement('video')
     video.src = convertFileSrc(path)
     video.muted = true
     video.preload = 'metadata'
-    video.crossOrigin = 'anonymous'
+    // Sin crossOrigin — el protocolo asset:// de Tauri es local y no necesita CORS
+
+    function onLoadError() {
+      if (!cancelled) {
+        const s: ThumbnailState = { type: 'none' }
+        cache.set(path, s)
+        setState(s)
+      }
+    }
 
     async function extractFrames() {
+      // Desregistrar el handler de error ANTES de cualquier operación asíncrona
+      // para que el video.src = '' final no dispare onLoadError
+      video.removeEventListener('error', onLoadError)
+
       if (cancelled) return
 
       const duration = isFinite(video.duration) && video.duration > 0 ? video.duration : 10
@@ -65,7 +85,6 @@ export function useThumbnail(path: string, ext: string | null): ThumbnailState {
       const w = 192
       const h = Math.round((w / vw) * vh) || 108
 
-      // Distribuir FRAME_COUNT timestamps evitando el inicio/fin negro
       const timestamps = Array.from({ length: FRAME_COUNT }, (_, i) =>
         duration * 0.05 + (duration * 0.9 * i) / Math.max(1, FRAME_COUNT - 1)
       )
@@ -81,23 +100,29 @@ export function useThumbnail(path: string, ext: string | null): ThumbnailState {
             setState({ type: 'video', firstFrame: frame, frames: [frame] })
           }
         } catch {
-          // frame fallido — ignorar
+          // frame fallido por timeout o ctx null — ignorar
         }
       }
 
-      if (!cancelled && frames.length > 0) {
-        setState({ type: 'video', firstFrame: frames[0], frames })
+      if (!cancelled) {
+        const next: ThumbnailState = frames.length > 0
+          ? { type: 'video', firstFrame: frames[0], frames }
+          : { type: 'none' }
+        cache.set(path, next)
+        setState(next)
       }
+
+      // Limpiar el elemento video sin disparar handlers
       video.src = ''
     }
 
     video.addEventListener('loadedmetadata', extractFrames)
-    video.addEventListener('error', () => {
-      if (!cancelled) setState({ type: 'none' })
-    })
+    video.addEventListener('error', onLoadError)
 
     return () => {
       cancelled = true
+      video.removeEventListener('loadedmetadata', extractFrames)
+      video.removeEventListener('error', onLoadError)
       video.src = ''
     }
   }, [path, lext])

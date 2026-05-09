@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect, useCallback, useMemo } from 'react'
-import { useVirtualizer } from '@tanstack/react-virtual'
+import { useVirtualizer, type Virtualizer } from '@tanstack/react-virtual'
 import { AlertCircle, FolderOpen, Trash2 } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ColumnHeader } from './ColumnHeader'
@@ -32,7 +32,7 @@ const DETAILS_ITEM_HEIGHT = 36
 
 export function FileList() {
   const { entries, maxSize, isLoading, isError, error, refetch } = useFileList()
-  const { currentPath, clearSelection, selectRange, selectAll, setSelectedPaths, selectedPaths, lastSelectedPath } = useExplorerStore()
+  const { currentPath, navigate, clearSelection, select, selectRange, selectAll, setSelectedPaths, selectedPaths, lastSelectedPath } = useExplorerStore()
   const { viewMode, thumbnailSize } = useSettingsStore()
   const queryClient = useQueryClient()
 
@@ -61,6 +61,20 @@ export function FileList() {
   )
   const handlePreview = useCallback((entry: FileEntry) => setPreviewEntry(entry), [])
 
+  // ── Refs para evitar closures obsoletas en el handler de teclado ──────────────
+  const shiftAnchorRef = useRef<string | null>(null)
+  // Se asigna después de declarar el virtualizer (más abajo en este componente)
+  const virtualizerRef = useRef<Virtualizer<HTMLDivElement, Element> | null>(null)
+
+  const kbRef = useRef({
+    orderedPaths, lastSelectedPath, selectedPaths, entries, viewMode,
+    renamingPath, previewEntry, propertiesEntry, deleteTargets,
+  })
+  kbRef.current = {
+    orderedPaths, lastSelectedPath, selectedPaths, entries, viewMode,
+    renamingPath, previewEntry, propertiesEntry, deleteTargets,
+  }
+
   // ── Teclado global ────────────────────────────────────────────────────────────
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -68,32 +82,99 @@ export function FileList() {
       const typing = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement
       if (typing) return
 
+      const {
+        orderedPaths, lastSelectedPath, selectedPaths, entries, viewMode,
+        renamingPath, previewEntry, propertiesEntry, deleteTargets,
+      } = kbRef.current
+
+      // Ctrl+A — seleccionar todo
       if ((e.ctrlKey || e.metaKey) && e.key === 'a') {
         e.preventDefault()
         selectAll(orderedPaths)
+        return
       }
+
+      // Escape — cerrar modales / limpiar selección
       if (e.key === 'Escape') {
         if (renamingPath) { setRenamingPath(null); return }
         if (deleteTargets) { setDeleteTargets(null); return }
         if (propertiesEntry) { setPropertiesEntry(null); return }
         if (previewEntry) { setPreviewEntry(null); return }
         clearSelection()
+        shiftAnchorRef.current = null
+        return
       }
+
       // F2 → renombrar el item seleccionado (solo si hay exactamente uno)
       if (e.key === 'F2') {
         if (selectedPaths.size === 1) {
           const [path] = selectedPaths
           setRenamingPath(path)
         }
+        return
       }
+
       // Delete → eliminar seleccionados
       if (e.key === 'Delete' && selectedPaths.size > 0) {
         setDeleteTargets([...selectedPaths])
+        return
+      }
+
+      // Enter → abrir / navegar
+      if (e.key === 'Enter' && lastSelectedPath) {
+        const entry = entries.find((en) => en.path === lastSelectedPath)
+        if (entry) {
+          if (entry.is_dir) navigate(entry.path)
+          else if (isPreviewable(entry)) setPreviewEntry(entry)
+        }
+        return
+      }
+
+      // Flechas — navegación y selección por teclado
+      const isVertical = e.key === 'ArrowDown' || e.key === 'ArrowUp'
+      const isHorizontal = e.key === 'ArrowRight' || e.key === 'ArrowLeft'
+      if ((isVertical || isHorizontal) && orderedPaths.length > 0) {
+        e.preventDefault()
+
+        const delta = (e.key === 'ArrowDown' || e.key === 'ArrowRight') ? 1 : -1
+        const cursorPath = lastSelectedPath ?? orderedPaths[0]
+        const cursorIdx = orderedPaths.indexOf(cursorPath)
+        // Si no hay cursor, la primera flecha abajo va al 0, arriba va al último
+        const baseIdx = cursorIdx === -1 ? (delta > 0 ? -1 : orderedPaths.length) : cursorIdx
+        const nextIdx = Math.max(0, Math.min(orderedPaths.length - 1, baseIdx + delta))
+        const nextPath = orderedPaths[nextIdx]
+
+        if (e.shiftKey) {
+          // Shift+flecha: extender selección desde el ancla fija
+          if (shiftAnchorRef.current === null) {
+            shiftAnchorRef.current = cursorPath
+          }
+          selectRange(shiftAnchorRef.current, nextPath, orderedPaths)
+        } else {
+          // Flecha simple: mover cursor, selección única
+          shiftAnchorRef.current = null
+          select(nextPath, false)
+        }
+
+        // Scroll al item activo
+        if (viewMode === 'details') {
+          virtualizerRef.current?.scrollToIndex(nextIdx, { align: 'auto' })
+        } else {
+          const items = parentRef.current?.querySelectorAll('[data-path]')
+          for (const el of items ?? []) {
+            if (el.getAttribute('data-path') === nextPath) {
+              ;(el as HTMLElement).scrollIntoView({ block: 'nearest', inline: 'nearest' })
+              break
+            }
+          }
+        }
+        return
       }
     }
+
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [orderedPaths, selectAll, clearSelection, previewEntry, propertiesEntry, deleteTargets, renamingPath, selectedPaths])
+  }, [select, selectRange, selectAll, clearSelection, navigate])
 
   // ── Renombrar ─────────────────────────────────────────────────────────────────
   async function handleRenameCommit(oldPath: string, newName: string) {
@@ -216,6 +297,7 @@ export function FileList() {
     estimateSize: () => DETAILS_ITEM_HEIGHT,
     overscan: 15,
   })
+  virtualizerRef.current = virtualizer
 
   function handleContextMenu(e: React.MouseEvent, entry: FileEntry) {
     e.preventDefault()
