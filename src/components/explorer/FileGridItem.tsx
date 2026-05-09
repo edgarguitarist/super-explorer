@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { Loader2 } from 'lucide-react'
 import { formatBytes } from '@/lib/format'
 import { useExplorerStore } from '@/stores/explorerStore'
 import { useScanStore } from '@/stores/scanStore'
+import { useSettingsStore } from '@/stores/settingsStore'
 import { useThumbnail } from '@/hooks/useThumbnail'
 import { VideoThumbnail } from '@/components/explorer/VideoThumbnail'
 import { isPreviewable } from '@/components/explorer/PreviewModal'
@@ -33,10 +34,10 @@ export function FileGridItem({
   style,
 }: FileGridItemProps) {
   const { selectedPaths, select, navigate } = useExplorerStore()
+  const videoAnimDuration = useSettingsStore(s => s.videoAnimDuration)
   const scanning = useScanStore((s) => s.scans[entry.path]?.status === 'scanning')
   const isSelected = selectedPaths.has(entry.path)
   const thumb = useThumbnail(entry.path, entry.extension)
-  const [videoFailed, setVideoFailed] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
   const sizeValue = entry.cached_size_bytes ?? entry.size_bytes
@@ -44,7 +45,6 @@ export function FileGridItem({
     ? Math.min(100, (sizeValue / totalDirSize) * 100)
     : null
 
-  // Auto-foco y selección al entrar en modo rename
   useEffect(() => {
     if (!isRenaming || !inputRef.current) return
     inputRef.current.focus()
@@ -100,15 +100,19 @@ export function FileGridItem({
             onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
           />
         )}
-        {thumb.type === 'video' && !videoFailed && (
+        {thumb.type === 'video' && (
           <VideoThumbnail
-            src={thumb.url}
+            firstFrame={thumb.firstFrame}
+            frames={thumb.frames}
+            animDuration={videoAnimDuration}
             alt={entry.name}
             className="w-full h-full object-cover"
-            onError={() => setVideoFailed(true)}
           />
         )}
-        {(thumb.type === 'none' || videoFailed) && (
+        {thumb.type === 'video-loading' && (
+          <Loader2 size={iconSize * 0.5} className="animate-spin text-blue-400/40" />
+        )}
+        {thumb.type === 'none' && (
           <FileIcon ext={entry.extension} isDir={entry.is_dir} size={iconSize} />
         )}
         {entry.is_hidden && (
@@ -127,12 +131,12 @@ export function FileGridItem({
           onBlur={() => onRenameCancel?.()}
           onClick={(e) => e.stopPropagation()}
           style={{ width: thumbnailSize + 8 }}
-          className="text-xs bg-explorer-surface border border-blue-500 rounded px-1.5 py-0.5 text-white outline-none ring-1 ring-blue-500/50 text-center"
+          className="text-xs bg-explorer-surface border border-blue-500 rounded px-1.5 py-0.5 text-explorer-text outline-none ring-1 ring-blue-500/50 text-center"
         />
       ) : (
         <span
           className={`text-xs text-center leading-tight line-clamp-2 w-full px-0.5
-            ${isSelected ? 'text-white' : 'text-explorer-text'}
+            ${isSelected ? 'text-explorer-text' : 'text-explorer-text'}
             ${entry.is_hidden ? 'opacity-50' : ''}`}
           style={{ maxWidth: thumbnailSize + 24 }}
           title={entry.name}
@@ -141,7 +145,7 @@ export function FileGridItem({
         </span>
       )}
 
-      {/* Tamaño + spinner */}
+      {/* Tamaño + spinner de scan */}
       {!isRenaming && (
         <div className="text-[10px] text-explorer-muted flex items-center gap-1">
           {entry.is_dir ? (
@@ -156,7 +160,7 @@ export function FileGridItem({
         </div>
       )}
 
-      {/* Barra de % en directorio */}
+      {/* Barra de % relativo al directorio */}
       {pct !== null && !isRenaming && (
         <div className="w-full h-0.5 rounded-full bg-explorer-border overflow-hidden">
           <div

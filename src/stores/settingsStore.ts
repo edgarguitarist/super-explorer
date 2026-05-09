@@ -15,6 +15,8 @@ interface SettingsState {
   previewPanelWidth: number
   showTerminalPanel: boolean
   terminalPanelHeight: number
+  videoFrameCount: number   // frames a extraer por video (4-120)
+  videoAnimDuration: number // ms que dura un ciclo completo de animación
 
   toggleTheme: () => void
   setTheme: (theme: Theme) => void
@@ -27,6 +29,8 @@ interface SettingsState {
   setPreviewPanelWidth: (w: number) => void
   toggleTerminalPanel: () => void
   setTerminalPanelHeight: (h: number) => void
+  setVideoFrameCount: (n: number) => void
+  setVideoAnimDuration: (ms: number) => void
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -42,6 +46,8 @@ export const useSettingsStore = create<SettingsState>()(
       previewPanelWidth: 300,
       showTerminalPanel: false,
       terminalPanelHeight: 220,
+      videoFrameCount: 60,
+      videoAnimDuration: 8000,
 
       toggleTheme: () => set((s) => ({ theme: s.theme === 'dark' ? 'light' : 'dark' })),
       setTheme: (theme) => set({ theme }),
@@ -54,6 +60,8 @@ export const useSettingsStore = create<SettingsState>()(
       setPreviewPanelWidth: (w) => set({ previewPanelWidth: w }),
       toggleTerminalPanel: () => set((s) => ({ showTerminalPanel: !s.showTerminalPanel })),
       setTerminalPanelHeight: (h) => set({ terminalPanelHeight: h }),
+      setVideoFrameCount: (n) => set({ videoFrameCount: Math.max(4, Math.min(120, n)) }),
+      setVideoAnimDuration: (ms) => set({ videoAnimDuration: Math.max(1000, Math.min(20000, ms)) }),
     }),
     { name: 'super-explorer-settings' }
   )

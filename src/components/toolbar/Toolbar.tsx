@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -10,11 +11,13 @@ import {
   PanelBottom,
   PanelRight,
   RefreshCw,
+  Settings,
   Sun,
   Trash2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Tooltip } from '@/components/ui/Tooltip'
+import { SettingsModal } from '@/components/settings/SettingsModal'
 import { useScanStore } from '@/stores/scanStore'
 import { tauriApi } from '@/lib/tauri'
 import { useExplorerStore } from '@/stores/explorerStore'
@@ -24,6 +27,7 @@ import { useQueryClient } from '@tanstack/react-query'
 const THUMBNAIL_SIZES = [48, 72, 96, 128, 192]
 
 export function Toolbar() {
+  const [showSettings, setShowSettings] = useState(false)
   const {
     currentPath,
     history,
@@ -199,7 +203,21 @@ export function Toolbar() {
             }
           </button>
         </Tooltip>
+
+        {/* Configuración */}
+        <Tooltip content="Configuración de miniaturas">
+          <button
+            type="button"
+            onClick={() => setShowSettings(true)}
+            aria-label="Configuración"
+            className="grid place-items-center w-7 h-7 rounded-md border border-explorer-border bg-explorer-hover text-explorer-muted hover:text-explorer-text hover:border-explorer-text/30 transition-all duration-150"
+          >
+            <Settings size={14} strokeWidth={2} />
+          </button>
+        </Tooltip>
       </div>
+
+      {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
     </div>
   )
 }

@@ -140,10 +140,10 @@ export function FileListItem({
             onKeyDown={handleRenameKeyDown}
             onBlur={() => onRenameCancel?.()}
             onClick={(e) => e.stopPropagation()}
-            className="flex-1 min-w-0 text-sm bg-explorer-surface border border-blue-500 rounded px-1.5 py-0.5 text-white outline-none ring-1 ring-blue-500/50"
+            className="flex-1 min-w-0 text-sm bg-explorer-surface border border-blue-500 rounded px-1.5 py-0.5 text-explorer-text outline-none ring-1 ring-blue-500/50"
           />
         ) : (
-          <span className={`text-sm truncate ${entry.is_hidden ? 'opacity-50' : ''} ${isSelected ? 'text-white' : 'text-explorer-text'}`}>
+          <span className={`text-sm truncate ${entry.is_hidden ? 'opacity-50' : ''} text-explorer-text`}>
             {entry.name}
           </span>
         )}

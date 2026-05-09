@@ -11,7 +11,7 @@ const MonacoEditor = lazy(() =>
 // ── Mapa de extensiones → lenguaje Monaco ────────────────────────────────────
 
 const EXT_TO_LANG: Record<string, string> = {
-  // Web
+  // ── Web ──────────────────────────────────────────────────────────────────────
   js: 'javascript', mjs: 'javascript', cjs: 'javascript',
   jsx: 'javascript',
   ts: 'typescript', mts: 'typescript', cts: 'typescript',
@@ -20,42 +20,84 @@ const EXT_TO_LANG: Record<string, string> = {
   css: 'css',
   scss: 'scss', sass: 'scss',
   less: 'less',
+  // Frameworks de componentes (Monaco destaca como HTML, suficiente)
+  vue: 'html', svelte: 'html', astro: 'html',
+  mdx: 'mdx',
+  // Templates
+  hbs: 'handlebars', handlebars: 'handlebars',
+  mustache: 'handlebars',
+  ejs: 'html', njk: 'html',
+  twig: 'twig',
+  liquid: 'liquid',
+  pug: 'pug', jade: 'pug',
+
+  // ── Datos / serialización ─────────────────────────────────────────────────
   json: 'json', jsonc: 'json',
-  // Markup / config
-  md: 'markdown', markdown: 'markdown',
-  xml: 'xml', svg: 'xml', plist: 'xml',
+  jsonl: 'json', ndjson: 'json',
   yaml: 'yaml', yml: 'yaml',
   toml: 'ini',
-  ini: 'ini', cfg: 'ini', conf: 'ini', env: 'ini',
-  // Sistemas / shell
-  sh: 'shell', bash: 'shell', zsh: 'shell',
-  ps1: 'powershell', psm1: 'powershell',
+  xml: 'xml', plist: 'xml',
+  svg: 'xml',
+  csv: 'plaintext', tsv: 'plaintext',
+  graphql: 'graphql', gql: 'graphql',
+  proto: 'proto',
+  sql: 'sql',
+  diff: 'plaintext', patch: 'plaintext',
+
+  // ── Documentación / texto ─────────────────────────────────────────────────
+  md: 'markdown', markdown: 'markdown',
+  rst: 'restructuredtext',
+  tex: 'plaintext', latex: 'plaintext',
+  adoc: 'plaintext', asciidoc: 'plaintext',
+  txt: 'plaintext',
+  log: 'plaintext', out: 'plaintext',
+
+  // ── Subtítulos / captions ─────────────────────────────────────────────────
+  srt: 'plaintext',
+  vtt: 'plaintext',
+  ass: 'plaintext', ssa: 'plaintext',
+  sub: 'plaintext', sbv: 'plaintext',
+
+  // ── Config / dotfiles ─────────────────────────────────────────────────────
+  ini: 'ini', cfg: 'ini', conf: 'ini',
+  env: 'ini', properties: 'ini',
+  editorconfig: 'ini',
+  gitignore: 'plaintext', dockerignore: 'plaintext',
+  gitattributes: 'plaintext', gitmodules: 'ini',
+  lock: 'plaintext', prisma: 'plaintext',
+  gradle: 'plaintext', cmake: 'plaintext', makefile: 'plaintext',
+
+  // ── Shell / scripts ───────────────────────────────────────────────────────
+  sh: 'shell', bash: 'shell', zsh: 'shell', fish: 'shell',
+  ps1: 'powershell', psm1: 'powershell', psd1: 'powershell',
   bat: 'bat', cmd: 'bat',
+  vbs: 'vb',
   dockerfile: 'dockerfile',
-  // Lenguajes de programación
-  py: 'python',
+
+  // ── Lenguajes compilados ──────────────────────────────────────────────────
+  py: 'python', pyw: 'python',
   rs: 'rust',
   go: 'go',
   java: 'java',
   kt: 'kotlin', kts: 'kotlin',
+  scala: 'scala',
   swift: 'swift',
+  dart: 'dart',
   c: 'c', h: 'c',
-  cpp: 'cpp', cc: 'cpp', cxx: 'cpp', hpp: 'cpp',
+  cpp: 'cpp', cc: 'cpp', cxx: 'cpp', hpp: 'cpp', hxx: 'cpp',
   cs: 'csharp',
+  fs: 'fsharp', fsx: 'fsharp', fsi: 'fsharp',
   php: 'php',
   rb: 'ruby',
   lua: 'lua',
   r: 'r',
-  // DB / datos
-  sql: 'sql',
-  graphql: 'graphql', gql: 'graphql',
-  csv: 'plaintext',
-  // Texto plano
-  txt: 'plaintext',
-  log: 'plaintext',
-  gitignore: 'plaintext',
-  dockerignore: 'plaintext',
-  editorconfig: 'ini',
+  clj: 'clojure', cljs: 'clojure', cljc: 'clojure',
+  ex: 'elixir', exs: 'elixir',
+  tcl: 'tcl',
+  pl: 'plaintext', pm: 'plaintext',   // Perl — Monaco sin soporte nativo
+  hs: 'plaintext',                    // Haskell
+  nim: 'plaintext',
+  zig: 'plaintext',
 }
 
 export function extToLanguage(ext: string): string {

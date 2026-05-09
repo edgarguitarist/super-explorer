@@ -193,7 +193,7 @@ export function ContextMenu({
   return (
     <div
       ref={ref}
-      className="fixed z-50 min-w-[220px] bg-gray-800 border border-explorer-border rounded-lg shadow-2xl py-1 text-sm overflow-hidden"
+      className="fixed z-50 min-w-[220px] bg-popover text-popover-foreground border border-explorer-border rounded-lg shadow-2xl py-1 text-sm overflow-hidden"
       style={{ left, top }}
     >
       {items.map((item, i) =>

@@ -9,7 +9,10 @@
       "Read(//c/Users/Edgar/**)",
       "Bash(xargs cat *)",
       "Bash(curl *)",
-      "Bash(taskkill //F //IM node.exe //FI \"WINDOWTITLE eq vite*\")"
+      "Bash(taskkill //F //IM node.exe //FI \"WINDOWTITLE eq vite*\")",
+      "Bash(Get-ChildItem -Path \"E:\\\\workspace\\\\super-explorer\\\\src\" -Recurse -Include \"*.ts\",\"*.tsx\")",
+      "Bash(Select-Object FullName)",
+      "Bash(Format-Table -HideTableHeaders)"
     ]
   }
 }

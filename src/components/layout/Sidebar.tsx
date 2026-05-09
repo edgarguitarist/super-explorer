@@ -18,7 +18,7 @@ function DriveItem({ drive }: { drive: DriveInfo }) {
     <button
       onClick={() => navigate(drive.mount_point)}
       className={`w-full flex flex-col gap-1 px-3 py-2 rounded text-left transition-colors
-        ${isActive ? 'bg-explorer-selected text-white' : 'text-explorer-text/70 hover:bg-explorer-hover hover:text-explorer-text'}`}
+        ${isActive ? 'bg-explorer-selected text-explorer-text' : 'text-explorer-text/70 hover:bg-explorer-hover hover:text-explorer-text'}`}
     >
       <div className="flex items-center gap-2">
         <HardDrive size={14} className={isActive ? 'text-explorer-accent' : 'text-explorer-muted'} />
@@ -54,7 +54,7 @@ function BookmarkItem({ path, label, onRemove }: { path: string; label: string |
         title={path}
       >
         <Star size={12} className={isActive ? 'text-yellow-400' : 'text-explorer-muted'} />
-        <span className={`truncate ${isActive ? 'text-white' : 'text-explorer-text/80'}`}>{name}</span>
+        <span className={`truncate ${isActive ? 'text-explorer-text' : 'text-explorer-text/80'}`}>{name}</span>
       </button>
       <button
         onClick={onRemove}

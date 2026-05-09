@@ -1,53 +1,46 @@
-import { useState, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 interface VideoThumbnailProps {
-  src: string
+  firstFrame: string
+  frames: string[]
+  animDuration: number // ms por ciclo completo
   alt?: string
   className?: string
-  onError?: () => void
 }
 
-export function VideoThumbnail({ src, alt, className, onError }: VideoThumbnailProps) {
-  const videoRef = useRef<HTMLVideoElement>(null)
-  const [ready, setReady] = useState(false)
+export function VideoThumbnail({ firstFrame, frames, animDuration, alt, className }: VideoThumbnailProps) {
+  const [idx, setIdx] = useState(0)
+  const timerRef = useRef<number | null>(null)
 
-  function handleLoadedMetadata() {
-    const v = videoRef.current
-    if (!v || !isFinite(v.duration) || v.duration <= 0) return
-    // Frame representativo: 10% de duración para evitar inicio negro
-    v.currentTime = Math.min(v.duration * 0.1, 3)
-    setReady(true)
+  function startAnim() {
+    if (frames.length <= 1) return
+    const intervalMs = Math.max(40, Math.round(animDuration / frames.length))
+    timerRef.current = window.setInterval(() => {
+      setIdx(i => (i + 1) % frames.length)
+    }, intervalMs)
   }
 
-  function handleMouseEnter() {
-    const v = videoRef.current
-    if (!v || !ready) return
-    v.play().catch(() => {})
-  }
-
-  function handleMouseLeave() {
-    const v = videoRef.current
-    if (!v) return
-    v.pause()
-    if (isFinite(v.duration) && v.duration > 0) {
-      v.currentTime = Math.min(v.duration * 0.1, 3)
+  function stopAnim() {
+    if (timerRef.current !== null) {
+      clearInterval(timerRef.current)
+      timerRef.current = null
     }
+    setIdx(0)
   }
+
+  useEffect(() => () => { if (timerRef.current !== null) clearInterval(timerRef.current) }, [])
+
+  const src = frames.length > 0 ? frames[idx] : firstFrame
+  if (!src) return null
 
   return (
-    <video
-      ref={videoRef}
+    <img
       src={src}
-      muted
-      loop
-      playsInline
-      preload="metadata"
-      aria-label={alt}
+      alt={alt}
+      draggable={false}
       className={className}
-      onLoadedMetadata={handleLoadedMetadata}
-      onError={onError}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
+      onMouseEnter={startAnim}
+      onMouseLeave={stopAnim}
     />
   )
 }

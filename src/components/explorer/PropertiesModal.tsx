@@ -38,16 +38,16 @@ export function PropertiesModal({ entry, onClose }: PropertiesModalProps) {
       onClick={onClose}
     >
       <div
-        className="bg-gray-800 border border-explorer-border rounded-lg shadow-2xl w-[420px] max-h-[80vh] flex flex-col overflow-hidden"
+        className="bg-popover border border-explorer-border rounded-lg shadow-2xl w-[420px] max-h-[80vh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-explorer-border shrink-0">
-          <h2 className="text-sm font-semibold text-white">Propiedades — {entry.name}</h2>
+          <h2 className="text-sm font-semibold text-explorer-text">Propiedades — {entry.name}</h2>
           <button
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-white transition-colors p-0.5 rounded"
+            className="text-explorer-muted hover:text-explorer-text transition-colors p-0.5 rounded"
           >
             <X size={14} />
           </button>
@@ -57,9 +57,9 @@ export function PropertiesModal({ entry, onClose }: PropertiesModalProps) {
         <div className="p-4 overflow-y-auto space-y-2.5">
           {rows.map(([label, value]) => (
             <div key={label} className="flex gap-3 text-sm">
-              <span className="text-gray-500 shrink-0 w-24 text-right leading-5">{label}</span>
+              <span className="text-explorer-muted shrink-0 w-24 text-right leading-5">{label}</span>
               <span
-                className="text-gray-200 break-all font-mono text-xs leading-5 select-text"
+                className="text-explorer-text/90 break-all font-mono text-xs leading-5 select-text"
                 title={value}
               >
                 {value}
@@ -73,7 +73,7 @@ export function PropertiesModal({ entry, onClose }: PropertiesModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 text-xs bg-explorer-hover hover:bg-explorer-selected border border-explorer-border rounded text-gray-300 hover:text-white transition-colors"
+            className="px-4 py-1.5 text-xs bg-explorer-hover hover:bg-explorer-selected border border-explorer-border rounded text-explorer-text/70 hover:text-explorer-text transition-colors"
           >
             Cerrar
           </button>

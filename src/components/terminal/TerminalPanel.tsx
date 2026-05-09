@@ -124,7 +124,7 @@ export function TerminalPanel({ height }: TerminalPanelProps) {
     <div className="flex flex-col h-full bg-[#0d0d14] overflow-hidden" style={{ height }}>
       {/* Header de la terminal */}
       <div className="flex items-center h-7 px-3 bg-explorer-surface border-b border-explorer-border shrink-0 gap-2">
-        <span className="text-[11px] text-gray-400 font-mono select-none">
+        <span className="text-[11px] text-explorer-muted font-mono select-none">
           pwsh — {currentPath}
         </span>
       </div>
