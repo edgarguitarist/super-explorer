@@ -11,7 +11,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       'inline-flex items-center gap-1.5 font-medium rounded transition-colors focus:outline-none disabled:opacity-40 disabled:pointer-events-none'
     const variants = {
       default: 'bg-blue-600 hover:bg-blue-700 text-white',
-      ghost: 'text-gray-300 hover:bg-explorer-hover hover:text-gray-100',
+      ghost: 'text-explorer-text/70 hover:bg-explorer-hover hover:text-explorer-text',
       danger: 'text-red-400 hover:bg-red-900/30 hover:text-red-300',
     }
     const sizes = {

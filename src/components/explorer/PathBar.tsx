@@ -20,16 +20,16 @@ export function PathBar() {
       {parts.map((part, i) => (
         <div key={i} className="flex items-center gap-1 shrink-0">
           {i === 0 ? (
-            <HardDrive size={14} className="text-gray-500 mr-0.5" />
+            <HardDrive size={14} className="text-explorer-muted mr-0.5" />
           ) : (
-            <ChevronRight size={13} className="text-gray-600" />
+            <ChevronRight size={13} className="text-explorer-muted" />
           )}
           <button
             onClick={() => navigate(getPathAt(i))}
             className={`px-1.5 py-0.5 rounded text-sm transition-colors
               ${i === parts.length - 1
-                ? 'text-gray-100 font-medium'
-                : 'text-gray-400 hover:text-gray-100 hover:bg-explorer-hover'
+                ? 'text-explorer-text font-medium'
+                : 'text-explorer-muted hover:text-explorer-text hover:bg-explorer-hover'
               }`}
           >
             {part}

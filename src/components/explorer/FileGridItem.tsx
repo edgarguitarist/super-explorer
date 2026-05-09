@@ -131,7 +131,7 @@ export function FileGridItem({
       ) : (
         <span
           className={`text-xs text-center leading-tight line-clamp-2 w-full px-0.5
-            ${isSelected ? 'text-white' : 'text-gray-300'}
+            ${isSelected ? 'text-white' : 'text-explorer-text'}
             ${entry.is_hidden ? 'opacity-50' : ''}`}
           style={{ maxWidth: thumbnailSize + 24 }}
           title={entry.name}
@@ -142,7 +142,7 @@ export function FileGridItem({
 
       {/* Tamaño + spinner */}
       {!isRenaming && (
-        <div className="text-[10px] text-gray-500 flex items-center gap-1">
+        <div className="text-[10px] text-explorer-muted flex items-center gap-1">
           {entry.is_dir ? (
             sizeValue != null ? (
               <span>{formatBytes(sizeValue)}</span>

@@ -224,7 +224,7 @@ export function FileList() {
 
   if (isLoading) {
     return (
-      <div className="flex-1 flex items-center justify-center gap-2 text-gray-500">
+      <div className="flex-1 flex items-center justify-center gap-2 text-explorer-muted">
         <Spinner size={18} />
         <span className="text-sm">Cargando...</span>
       </div>
@@ -246,7 +246,7 @@ export function FileList() {
   if (entries.length === 0) {
     return (
       <>
-        <div className="flex-1 flex flex-col items-center justify-center gap-2 text-gray-600">
+        <div className="flex-1 flex flex-col items-center justify-center gap-2 text-explorer-muted">
           <FolderOpen size={40} />
           <p className="text-sm">Carpeta vacía</p>
           <button
@@ -277,7 +277,7 @@ export function FileList() {
             onClick={() => { setDeleteTargets(null); setDeleteError(null) }}
           >
             <div
-              className="bg-gray-800 border border-explorer-border rounded-lg shadow-2xl w-[380px] p-5"
+              className="bg-explorer-surface border border-explorer-border rounded-lg shadow-2xl w-[380px] p-5"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center gap-3 mb-4">
@@ -285,11 +285,11 @@ export function FileList() {
                   <Trash2 size={18} className="text-red-400" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-white">Eliminar elementos</h3>
-                  <p className="text-xs text-gray-400 mt-0.5">
+                  <h3 className="text-sm font-semibold text-explorer-text">Eliminar elementos</h3>
+                  <p className="text-xs text-explorer-muted mt-0.5">
                     {deleteTargets.length === 1
-                      ? <>¿Enviar <span className="text-gray-200 font-mono">{deleteTargets[0].split('\\').pop()}</span> a la Papelera?</>
-                      : <>¿Enviar <span className="text-white font-semibold">{deleteTargets.length} elementos</span> a la Papelera?</>
+                      ? <>¿Enviar <span className="text-explorer-text font-mono">{deleteTargets[0].split('\\').pop()}</span> a la Papelera?</>
+                      : <>¿Enviar <span className="text-explorer-text font-semibold">{deleteTargets.length} elementos</span> a la Papelera?</>
                     }
                   </p>
                 </div>
@@ -301,7 +301,7 @@ export function FileList() {
                 <button
                   type="button"
                   onClick={() => { setDeleteTargets(null); setDeleteError(null) }}
-                  className="px-4 py-1.5 text-xs border border-explorer-border rounded text-gray-300 hover:bg-explorer-hover transition-colors"
+                  className="px-4 py-1.5 text-xs border border-explorer-border rounded text-explorer-text/70 hover:bg-explorer-hover transition-colors"
                 >
                   Cancelar
                 </button>

@@ -13,10 +13,10 @@ export function StatusBar() {
   const totalCount = entries.length
 
   return (
-    <div className="flex items-center justify-between h-7 px-3 bg-explorer-surface border-t border-explorer-border text-xs text-gray-500 shrink-0">
+    <div className="flex items-center justify-between h-7 px-3 bg-explorer-surface border-t border-explorer-border text-xs text-explorer-muted shrink-0">
       <div>
         {selectedCount > 0 ? (
-          <span className="text-gray-300">
+          <span className="text-explorer-text">
             {selectedCount} elemento{selectedCount !== 1 ? 's' : ''} seleccionado{selectedCount !== 1 ? 's' : ''}
           </span>
         ) : (
@@ -26,12 +26,12 @@ export function StatusBar() {
 
       {diskInfo && (
         <div className="flex items-center gap-2">
-          <HardDrive size={12} className="text-gray-600" />
+          <HardDrive size={12} className="text-explorer-muted" />
           <div className="flex items-center gap-1">
-            <span className="text-gray-400">{formatBytes(diskInfo.available_bytes)}</span>
+            <span className="text-explorer-text/80">{formatBytes(diskInfo.available_bytes)}</span>
             <span>disponibles de</span>
-            <span className="text-gray-400">{formatBytes(diskInfo.total_bytes)}</span>
-            <span className="text-gray-600">({formatPercent(diskInfo.used_percent)} usado)</span>
+            <span className="text-explorer-text/80">{formatBytes(diskInfo.total_bytes)}</span>
+            <span className="text-explorer-muted">({formatPercent(diskInfo.used_percent)} usado)</span>
           </div>
           <div className="w-24 h-1.5 rounded-full bg-explorer-border overflow-hidden">
             <div

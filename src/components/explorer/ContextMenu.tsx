@@ -207,13 +207,13 @@ export function ContextMenu({
             className={[
               'w-full flex items-center gap-2.5 px-3 py-1.5 transition-colors',
               item.disabled
-                ? 'opacity-30 cursor-not-allowed text-gray-400'
+                ? 'opacity-30 cursor-not-allowed text-explorer-muted'
                 : item.danger
                   ? 'text-red-400 hover:bg-red-500/15 hover:text-red-300 cursor-pointer'
-                  : 'text-gray-300 hover:bg-explorer-hover hover:text-white cursor-pointer',
+                  : 'text-explorer-text/80 hover:bg-explorer-hover hover:text-explorer-text cursor-pointer',
             ].join(' ')}
           >
-            <span className={item.danger ? 'text-red-400' : 'text-gray-500'}>
+            <span className={item.danger ? 'text-red-400' : 'text-explorer-muted'}>
               {item.icon}
             </span>
             {item.label}

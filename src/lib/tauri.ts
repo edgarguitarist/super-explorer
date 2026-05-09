@@ -71,4 +71,7 @@ export const tauriApi = {
 
   createDirectory: (path: string) =>
     invoke<void>('create_directory', { path }),
+
+  openRecycleBin: () =>
+    invoke<void>('open_recycle_bin'),
 }

@@ -67,111 +67,115 @@ export function Toolbar() {
   }
 
   return (
-    <div className="flex items-center h-10 px-2 gap-1 bg-explorer-bg border-b border-explorer-border shrink-0 overflow-x-auto">
-      {/* Navegación */}
-      <Tooltip content="Atrás (Alt+←)">
-        <Button onClick={navigateBack} disabled={!canGoBack}>
-          <ArrowLeft size={15} />
-        </Button>
-      </Tooltip>
-      <Tooltip content="Adelante (Alt+→)">
-        <Button onClick={navigateForward} disabled={!canGoForward}>
-          <ArrowRight size={15} />
-        </Button>
-      </Tooltip>
-      <Tooltip content="Subir directorio (Alt+↑)">
-        <Button onClick={navigateUp}>
-          <ArrowUp size={15} />
-        </Button>
-      </Tooltip>
+    <div className="flex items-center h-10 bg-explorer-bg border-b border-explorer-border shrink-0">
+      {/* Zona scrolleable — botones principales */}
+      <div className="flex items-center flex-1 min-w-0 overflow-x-auto overflow-y-hidden scrollbar-none px-2 gap-1">
+        {/* Navegación */}
+        <Tooltip content="Atrás (Alt+←)">
+          <Button onClick={navigateBack} disabled={!canGoBack}>
+            <ArrowLeft size={15} />
+          </Button>
+        </Tooltip>
+        <Tooltip content="Adelante (Alt+→)">
+          <Button onClick={navigateForward} disabled={!canGoForward}>
+            <ArrowRight size={15} />
+          </Button>
+        </Tooltip>
+        <Tooltip content="Subir directorio (Alt+↑)">
+          <Button onClick={navigateUp}>
+            <ArrowUp size={15} />
+          </Button>
+        </Tooltip>
 
-      <div className="w-px h-5 bg-explorer-border mx-1 shrink-0" />
+        <div className="w-px h-5 bg-explorer-border mx-1 shrink-0" />
 
-      <Tooltip content="Actualizar y re-escanear tamaños">
-        <Button onClick={handleRefresh}>
-          <RefreshCw size={14} />
-        </Button>
-      </Tooltip>
+        <Tooltip content="Actualizar y re-escanear tamaños">
+          <Button onClick={handleRefresh}>
+            <RefreshCw size={14} />
+          </Button>
+        </Tooltip>
 
-      <Tooltip content={showHidden ? 'Ocultar archivos ocultos' : 'Mostrar archivos ocultos'}>
-        <Button onClick={toggleShowHidden} className={showHidden ? 'text-blue-400' : ''}>
-          {showHidden ? <Eye size={14} /> : <EyeOff size={14} />}
-        </Button>
-      </Tooltip>
+        <Tooltip content={showHidden ? 'Ocultar archivos ocultos' : 'Mostrar archivos ocultos'}>
+          <Button onClick={toggleShowHidden} className={showHidden ? 'text-blue-400' : ''}>
+            {showHidden ? <Eye size={14} /> : <EyeOff size={14} />}
+          </Button>
+        </Tooltip>
 
-      <div className="w-px h-5 bg-explorer-border mx-1 shrink-0" />
+        <div className="w-px h-5 bg-explorer-border mx-1 shrink-0" />
 
-      {/* Modo de vista */}
-      <Tooltip content="Vista detallada">
-        <Button
-          onClick={() => setViewMode('details')}
-          className={viewMode === 'details' ? 'text-blue-400 bg-explorer-hover' : ''}
-        >
-          <List size={14} />
-        </Button>
-      </Tooltip>
-      <Tooltip content="Vista en cuadrícula">
-        <Button
-          onClick={() => setViewMode('grid')}
-          className={viewMode === 'grid' ? 'text-blue-400 bg-explorer-hover' : ''}
-        >
-          <LayoutGrid size={14} />
-        </Button>
-      </Tooltip>
+        {/* Modo de vista */}
+        <Tooltip content="Vista detallada">
+          <Button
+            onClick={() => setViewMode('details')}
+            className={viewMode === 'details' ? 'text-blue-400 bg-explorer-hover' : ''}
+          >
+            <List size={14} />
+          </Button>
+        </Tooltip>
+        <Tooltip content="Vista en cuadrícula">
+          <Button
+            onClick={() => setViewMode('grid')}
+            className={viewMode === 'grid' ? 'text-blue-400 bg-explorer-hover' : ''}
+          >
+            <LayoutGrid size={14} />
+          </Button>
+        </Tooltip>
 
-      {/* Slider de tamaño de miniaturas (solo en modo grid) */}
-      {viewMode === 'grid' && (
-        <div className="flex items-center gap-2 ml-1 shrink-0">
-          <span className="text-[10px] text-gray-600">Tamaño</span>
-          <input
-            type="range"
-            min={0}
-            max={THUMBNAIL_SIZES.length - 1}
-            value={THUMBNAIL_SIZES.indexOf(thumbnailSize) !== -1
-              ? THUMBNAIL_SIZES.indexOf(thumbnailSize)
-              : 2}
-            onChange={(e) => setThumbnailSize(THUMBNAIL_SIZES[Number(e.target.value)])}
-            className="w-20 h-1 accent-blue-500 cursor-pointer"
-            title={`${thumbnailSize}px`}
-          />
-          <span className="text-[10px] text-gray-600 w-8">{thumbnailSize}px</span>
-        </div>
-      )}
+        {/* Slider de tamaño de miniaturas (solo en modo grid) */}
+        {viewMode === 'grid' && (
+          <div className="flex items-center gap-2 ml-1 shrink-0">
+            <span className="text-[10px] text-explorer-muted">Tamaño</span>
+            <input
+              type="range"
+              min={0}
+              max={THUMBNAIL_SIZES.length - 1}
+              value={THUMBNAIL_SIZES.indexOf(thumbnailSize) !== -1
+                ? THUMBNAIL_SIZES.indexOf(thumbnailSize)
+                : 2}
+              onChange={(e) => setThumbnailSize(THUMBNAIL_SIZES[Number(e.target.value)])}
+              className="w-20 h-1 accent-blue-500 cursor-pointer"
+              title={`${thumbnailSize}px`}
+            />
+            <span className="text-[10px] text-explorer-muted w-8">{thumbnailSize}px</span>
+          </div>
+        )}
 
-      <div className="w-px h-5 bg-explorer-border mx-1 shrink-0" />
+        <div className="w-px h-5 bg-explorer-border mx-1 shrink-0" />
 
-      <Tooltip content="Limpiar todo el caché de tamaños">
-        <Button onClick={handleClearCache} variant="ghost">
-          <Trash2 size={14} />
-          <span className="text-xs">Limpiar caché</span>
-        </Button>
-      </Tooltip>
+        <Tooltip content="Limpiar todo el caché de tamaños">
+          <Button onClick={handleClearCache} variant="ghost">
+            <Trash2 size={14} />
+            <span className="text-xs">Limpiar caché</span>
+          </Button>
+        </Tooltip>
 
-      <div className="w-px h-5 bg-explorer-border mx-1 shrink-0" />
+        <div className="w-px h-5 bg-explorer-border mx-1 shrink-0" />
 
-      <Tooltip content={showPreviewPanel ? 'Ocultar vista previa' : 'Mostrar vista previa'}>
-        <Button
-          onClick={togglePreviewPanel}
-          className={showPreviewPanel ? 'text-blue-400 bg-explorer-hover' : ''}
-        >
-          <PanelRight size={14} />
-        </Button>
-      </Tooltip>
+        <Tooltip content={showPreviewPanel ? 'Ocultar vista previa' : 'Mostrar vista previa'}>
+          <Button
+            onClick={togglePreviewPanel}
+            className={showPreviewPanel ? 'text-blue-400 bg-explorer-hover' : ''}
+          >
+            <PanelRight size={14} />
+          </Button>
+        </Tooltip>
 
-      <Tooltip content={showTerminalPanel ? 'Ocultar terminal' : 'Abrir terminal (directorio actual)'}>
-        <Button
-          onClick={toggleTerminalPanel}
-          className={showTerminalPanel ? 'text-green-400 bg-explorer-hover' : ''}
-        >
-          <PanelBottom size={14} />
-        </Button>
-      </Tooltip>
+        <Tooltip content={showTerminalPanel ? 'Ocultar terminal' : 'Abrir terminal (directorio actual)'}>
+          <Button
+            onClick={toggleTerminalPanel}
+            className={showTerminalPanel ? 'text-green-400 bg-explorer-hover' : ''}
+          >
+            <PanelBottom size={14} />
+          </Button>
+        </Tooltip>
+      </div>
 
-      <div className="ml-auto flex items-center gap-1 shrink-0">
+      {/* Zona fija derecha — siempre visible */}
+      <div className="flex items-center gap-1.5 px-2 shrink-0 border-l border-explorer-border">
         {activeScans > 0 && (
-          <div className="flex items-center gap-1.5 text-xs text-blue-400 animate-pulse mr-2">
+          <div className="flex items-center gap-1.5 text-xs text-blue-400 animate-pulse">
             <RefreshCw size={12} className="animate-spin" />
-            <span>{activeScans} escaneo{activeScans !== 1 ? 's' : ''} activo{activeScans !== 1 ? 's' : ''}</span>
+            <span>{activeScans} escaneo{activeScans !== 1 ? 's' : ''}</span>
           </div>
         )}
 

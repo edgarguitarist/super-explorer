@@ -24,7 +24,7 @@ export function ColumnHeader({ field, label, className = '' }: ColumnHeaderProps
     <button
       onClick={handleClick}
       className={`flex items-center gap-1 text-xs font-medium uppercase tracking-wide select-none
-        ${active ? 'text-blue-400' : 'text-gray-500 hover:text-gray-300'}
+        ${active ? 'text-explorer-accent' : 'text-explorer-muted hover:text-explorer-text'}
         transition-colors ${className}`}
     >
       {label}

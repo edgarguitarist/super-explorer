@@ -1,9 +1,10 @@
-import { Bookmark, HardDrive, Laptop, Star, X } from 'lucide-react'
+import { Bookmark, HardDrive, Laptop, Star, Trash2, X } from 'lucide-react'
 import { formatBytes } from '@/lib/format'
 import { useDrives } from '@/hooks/useDiskInfo'
 import { useBookmarks } from '@/hooks/useBookmarks'
 import { useExplorerStore } from '@/stores/explorerStore'
 import { useSettingsStore } from '@/stores/settingsStore'
+import { tauriApi } from '@/lib/tauri'
 import type { DriveInfo } from '@/types/fs'
 
 function DriveItem({ drive }: { drive: DriveInfo }) {
@@ -17,12 +18,12 @@ function DriveItem({ drive }: { drive: DriveInfo }) {
     <button
       onClick={() => navigate(drive.mount_point)}
       className={`w-full flex flex-col gap-1 px-3 py-2 rounded text-left transition-colors
-        ${isActive ? 'bg-explorer-selected text-white' : 'text-gray-400 hover:bg-explorer-hover hover:text-gray-200'}`}
+        ${isActive ? 'bg-explorer-selected text-white' : 'text-explorer-text/70 hover:bg-explorer-hover hover:text-explorer-text'}`}
     >
       <div className="flex items-center gap-2">
-        <HardDrive size={14} className={isActive ? 'text-blue-400' : 'text-gray-500'} />
+        <HardDrive size={14} className={isActive ? 'text-explorer-accent' : 'text-explorer-muted'} />
         <span className="text-sm font-medium">{drive.mount_point}</span>
-        <span className="ml-auto text-xs text-gray-500">{drive.drive_type}</span>
+        <span className="ml-auto text-xs text-explorer-muted">{drive.drive_type}</span>
       </div>
       <div className="flex items-center gap-2 pl-5">
         <div className="flex-1 h-1 rounded-full bg-explorer-border overflow-hidden">
@@ -31,7 +32,7 @@ function DriveItem({ drive }: { drive: DriveInfo }) {
             style={{ width: `${usedPercent}%` }}
           />
         </div>
-        <span className="text-[10px] text-gray-600 shrink-0">
+        <span className="text-[10px] text-explorer-muted shrink-0">
           {formatBytes(drive.available_bytes)} libre
         </span>
       </div>
@@ -52,12 +53,12 @@ function BookmarkItem({ path, label, onRemove }: { path: string; label: string |
         className="flex items-center gap-2 flex-1 px-3 py-1.5 text-sm text-left truncate"
         title={path}
       >
-        <Star size={12} className={isActive ? 'text-yellow-400' : 'text-gray-600'} />
-        <span className={`truncate ${isActive ? 'text-white' : 'text-gray-400'}`}>{name}</span>
+        <Star size={12} className={isActive ? 'text-yellow-400' : 'text-explorer-muted'} />
+        <span className={`truncate ${isActive ? 'text-white' : 'text-explorer-text/80'}`}>{name}</span>
       </button>
       <button
         onClick={onRemove}
-        className="opacity-0 group-hover:opacity-100 pr-2 text-gray-600 hover:text-red-400 transition-opacity"
+        className="opacity-0 group-hover:opacity-100 pr-2 text-explorer-muted hover:text-red-400 transition-opacity"
         title="Quitar de acceso rápido"
       >
         <X size={11} />
@@ -79,18 +80,18 @@ export function Sidebar() {
       {/* Sección: Este equipo */}
       <div className="px-3 pt-3 pb-1">
         <div className="flex items-center gap-1.5 mb-1">
-          <Laptop size={12} className="text-gray-600" />
-          <span className="text-[10px] uppercase tracking-widest text-gray-600 font-semibold">
+          <Laptop size={12} className="text-explorer-muted" />
+          <span className="text-[10px] uppercase tracking-widest text-explorer-muted font-semibold">
             Este equipo
           </span>
         </div>
 
         {isLoading ? (
-          <div className="px-3 py-2 text-xs text-gray-600 animate-pulse">Cargando...</div>
+          <div className="px-3 py-2 text-xs text-explorer-muted animate-pulse">Cargando...</div>
         ) : isError ? (
           <div className="px-3 py-2 text-xs text-red-500/70">No disponible sin backend</div>
         ) : drives.length === 0 ? (
-          <div className="px-3 py-2 text-xs text-gray-600">Sin drives</div>
+          <div className="px-3 py-2 text-xs text-explorer-muted">Sin drives</div>
         ) : (
           <div className="flex flex-col gap-0.5">
             {drives.map((drive) => (
@@ -100,17 +101,29 @@ export function Sidebar() {
         )}
       </div>
 
+      {/* Sección: Papelera de Reciclaje */}
+      <div className="px-3 pt-2 pb-1">
+        <button
+          type="button"
+          onClick={() => tauriApi.openRecycleBin().catch(() => {})}
+          className="w-full flex items-center gap-2 px-3 py-1.5 rounded text-left transition-colors text-explorer-text/70 hover:bg-explorer-hover hover:text-explorer-text"
+        >
+          <Trash2 size={14} className="text-explorer-muted shrink-0" />
+          <span className="text-sm">Papelera de reciclaje</span>
+        </button>
+      </div>
+
       {/* Sección: Acceso rápido (bookmarks del usuario) */}
       <div className="px-3 pt-3 pb-1">
         <div className="flex items-center gap-1.5 mb-1">
-          <Bookmark size={12} className="text-gray-600" />
-          <span className="text-[10px] uppercase tracking-widest text-gray-600 font-semibold">
+          <Bookmark size={12} className="text-explorer-muted" />
+          <span className="text-[10px] uppercase tracking-widest text-explorer-muted font-semibold">
             Acceso rápido
           </span>
         </div>
 
         {bookmarks.length === 0 ? (
-          <p className="px-3 py-2 text-[10px] text-gray-700 leading-tight">
+          <p className="px-3 py-2 text-[10px] text-explorer-muted leading-tight">
             Clic derecho sobre una carpeta para agregarla aquí
           </p>
         ) : (

@@ -40,6 +40,7 @@ pub fn run() {
             commands::fs_commands::delete_entries,
             commands::fs_commands::rename_entry,
             commands::fs_commands::create_directory,
+            commands::fs_commands::open_recycle_bin,
             commands::bookmark_commands::list_bookmarks,
             commands::bookmark_commands::add_bookmark,
             commands::bookmark_commands::remove_bookmark,

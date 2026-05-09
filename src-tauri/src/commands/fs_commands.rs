@@ -179,11 +179,18 @@ pub fn reveal_in_explorer(path: String) -> Result<(), String> {
 /// Envía archivos o carpetas a la Papelera de Reciclaje (no borrado permanente)
 #[tauri::command]
 pub fn delete_entries(paths: Vec<String>) -> Result<(), String> {
-    for path in &paths {
-        trash::delete(path)
-            .map_err(|e| format!("Error eliminando '{}': {}", path, e))?;
-    }
-    Ok(())
+    trash::delete_all(paths.iter().map(std::path::Path::new))
+        .map_err(|e| e.to_string())
+}
+
+/// Abre la Papelera de Reciclaje en el Explorador de Windows
+#[tauri::command]
+pub fn open_recycle_bin() -> Result<(), String> {
+    std::process::Command::new("explorer")
+        .arg("shell:RecycleBinFolder")
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
 }
 
 /// Renombra un archivo o carpeta dentro de su directorio padre

@@ -129,7 +129,7 @@ export function FileListItem({
               ${isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
           />
         </div>
-        <Icon size={16} className={`shrink-0 ${entry.is_dir ? 'text-yellow-400' : 'text-gray-400'}`} />
+        <Icon size={16} className={`shrink-0 ${entry.is_dir ? 'text-yellow-400' : 'text-explorer-muted'}`} />
 
         {isRenaming ? (
           <input
@@ -143,33 +143,33 @@ export function FileListItem({
             className="flex-1 min-w-0 text-sm bg-explorer-surface border border-blue-500 rounded px-1.5 py-0.5 text-white outline-none ring-1 ring-blue-500/50"
           />
         ) : (
-          <span className={`text-sm truncate ${entry.is_hidden ? 'opacity-50' : ''} ${isSelected ? 'text-white' : 'text-gray-200'}`}>
+          <span className={`text-sm truncate ${entry.is_hidden ? 'opacity-50' : ''} ${isSelected ? 'text-white' : 'text-explorer-text'}`}>
             {entry.name}
           </span>
         )}
 
         {!isRenaming && entry.is_readonly && (
-          <span className="text-[10px] text-gray-600 shrink-0">RO</span>
+          <span className="text-[10px] text-explorer-muted shrink-0">RO</span>
         )}
       </div>
 
       {/* Columnas de metadatos — se ocultan durante rename para no distraer */}
       {!isRenaming && (
         <>
-          <div className="w-16 text-xs text-gray-500 shrink-0 uppercase">
+          <div className="w-16 text-xs text-explorer-muted shrink-0 uppercase">
             {entry.is_dir ? 'Carpeta' : (entry.extension ?? '—')}
           </div>
           <div className="w-20 text-xs text-right shrink-0 tabular-nums">
             {entry.is_dir ? (
               sizeValue != null ? (
-                <span className="text-gray-300">{formatBytes(sizeValue)}</span>
+                <span className="text-explorer-text/80">{formatBytes(sizeValue)}</span>
               ) : scanning ? (
                 <Loader2 size={12} className="inline animate-spin text-blue-400" />
               ) : (
-                <span className="text-gray-600">—</span>
+                <span className="text-explorer-muted">—</span>
               )
             ) : (
-              <span className="text-gray-300">{formatBytes(entry.size_bytes)}</span>
+              <span className="text-explorer-text/80">{formatBytes(entry.size_bytes)}</span>
             )}
           </div>
           <div className="w-10 shrink-0">
@@ -181,7 +181,7 @@ export function FileListItem({
                     style={{ width: `${pct}%` }}
                   />
                 </div>
-                <span className="text-[10px] text-gray-600 w-7 text-right tabular-nums">
+                <span className="text-[10px] text-explorer-muted w-7 text-right tabular-nums">
                   {pct < 1 ? '<1' : Math.round(pct)}%
                 </span>
               </div>
@@ -190,7 +190,7 @@ export function FileListItem({
           <div className="w-20 shrink-0">
             <SizeBar value={sizeValue} max={maxSize} />
           </div>
-          <div className="w-36 text-xs text-gray-500 shrink-0 tabular-nums">
+          <div className="w-36 text-xs text-explorer-muted shrink-0 tabular-nums">
             {formatDate(entry.modified_at)}
           </div>
         </>
