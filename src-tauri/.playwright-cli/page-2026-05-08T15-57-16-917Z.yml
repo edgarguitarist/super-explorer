@@ -1,0 +1,48 @@
+- generic [ref=e3]:
+  - generic [ref=e4]:
+    - generic [ref=e5]:
+      - button [disabled]:
+        - img
+      - generic: Atrás (Alt+←)
+    - generic [ref=e6]:
+      - button [disabled]:
+        - img
+      - generic: Adelante (Alt+→)
+    - generic [ref=e7]:
+      - button [ref=e8] [cursor=pointer]:
+        - img [ref=e9]
+      - generic: Subir directorio (Alt+↑)
+    - generic [ref=e12]:
+      - button [ref=e13] [cursor=pointer]:
+        - img [ref=e14]
+      - generic: Actualizar
+    - generic [ref=e19]:
+      - button [ref=e20] [cursor=pointer]:
+        - img [ref=e21]
+      - generic: Mostrar archivos ocultos
+    - generic [ref=e27]:
+      - button "Limpiar caché" [ref=e28] [cursor=pointer]:
+        - img [ref=e29]
+        - generic [ref=e32]: Limpiar caché
+      - generic: Limpiar caché de tamaños
+  - generic [ref=e34]:
+    - img [ref=e35]
+    - button "C:" [ref=e37] [cursor=pointer]
+  - generic [ref=e38]:
+    - complementary [ref=e39]:
+      - generic [ref=e40]:
+        - generic [ref=e41]:
+          - img [ref=e42]
+          - generic [ref=e44]: Este equipo
+        - generic [ref=e45]: Cargando...
+      - generic [ref=e46]:
+        - generic [ref=e48]: Acceso rápido
+        - button "Escritorio" [ref=e49] [cursor=pointer]
+        - button "Documentos" [ref=e50] [cursor=pointer]
+        - button "Descargas" [ref=e51] [cursor=pointer]
+        - button "Imágenes" [ref=e52] [cursor=pointer]
+    - main [ref=e53]:
+      - generic [ref=e54]:
+        - img [ref=e55]
+        - generic [ref=e58]: Cargando...
+  - generic [ref=e61]: 0 elementos

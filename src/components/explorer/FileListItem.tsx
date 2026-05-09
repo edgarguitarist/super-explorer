@@ -1,0 +1,163 @@
+import {
+  Archive,
+  File,
+  FileCode,
+  FileImage,
+  FileSpreadsheet,
+  FileText,
+  Folder,
+  Loader2,
+  Music,
+  Video,
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import { SizeBar } from '@/components/analytics/SizeBar'
+import { formatBytes, formatDate } from '@/lib/format'
+import { isPreviewable } from '@/components/explorer/PreviewModal'
+import { useExplorerStore } from '@/stores/explorerStore'
+import { useScanStore } from '@/stores/scanStore'
+import type { FileEntry } from '@/types/fs'
+
+const CODE_EXTS = new Set(['js', 'ts', 'jsx', 'tsx', 'py', 'rs', 'go', 'java', 'c', 'cpp', 'h', 'json', 'yaml', 'yml', 'toml', 'css', 'html', 'xml'])
+const IMG_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp', 'bmp', 'ico'])
+const AUDIO_EXTS = new Set(['mp3', 'wav', 'flac', 'aac', 'm4a', 'ogg'])
+const VIDEO_EXTS = new Set(['mp4', 'avi', 'mkv', 'mov', 'wmv', 'webm'])
+const ARCHIVE_EXTS = new Set(['zip', 'rar', '7z', 'tar', 'gz', 'bz2'])
+const SHEET_EXTS = new Set(['xls', 'xlsx', 'ods', 'csv'])
+const TEXT_EXTS = new Set(['txt', 'md', 'log', 'ini', 'conf'])
+
+function getIcon(entry: FileEntry): LucideIcon {
+  if (entry.is_dir) return Folder
+  const ext = (entry.extension ?? '').toLowerCase()
+  if (TEXT_EXTS.has(ext)) return FileText
+  if (CODE_EXTS.has(ext)) return FileCode
+  if (IMG_EXTS.has(ext)) return FileImage
+  if (AUDIO_EXTS.has(ext)) return Music
+  if (VIDEO_EXTS.has(ext)) return Video
+  if (ARCHIVE_EXTS.has(ext)) return Archive
+  if (SHEET_EXTS.has(ext)) return FileSpreadsheet
+  return File
+}
+
+interface FileListItemProps {
+  entry: FileEntry
+  maxSize: number
+  totalDirSize: number
+  onShiftSelect: (path: string) => void
+  onPreview: (entry: FileEntry) => void
+  style?: React.CSSProperties
+}
+
+export function FileListItem({ entry, maxSize, totalDirSize, onShiftSelect, onPreview, style }: FileListItemProps) {
+  const { selectedPaths, select, navigate } = useExplorerStore()
+  const scanning = useScanStore((s) => s.scans[entry.path]?.status === 'scanning')
+  const isSelected = selectedPaths.has(entry.path)
+  const Icon = getIcon(entry)
+
+  const sizeValue = entry.cached_size_bytes ?? entry.size_bytes
+
+  const pct = totalDirSize > 0 && sizeValue != null
+    ? Math.min(100, (sizeValue / totalDirSize) * 100)
+    : null
+
+  function handleClick(e: React.MouseEvent) {
+    e.stopPropagation()
+    if (e.shiftKey) {
+      onShiftSelect(entry.path)
+    } else {
+      select(entry.path, e.ctrlKey || e.metaKey)
+    }
+  }
+
+  function handleDoubleClick() {
+    if (entry.is_dir) navigate(entry.path)
+    else if (isPreviewable(entry)) onPreview(entry)
+  }
+
+  return (
+    <div
+      style={style}
+      onClick={handleClick}
+      onDoubleClick={handleDoubleClick}
+      className={`flex items-center h-9 px-3 gap-3 cursor-default select-none group transition-colors
+        ${isSelected
+          ? 'bg-explorer-selected border-l-2 border-blue-500'
+          : 'hover:bg-explorer-hover border-l-2 border-transparent'
+        }`}
+    >
+      {/* Checkbox + Ícono + Nombre */}
+      <div className="flex items-center gap-2 flex-1 min-w-0">
+        {/* Checkbox visible en hover o cuando está seleccionado */}
+        <div className="shrink-0 w-4 flex items-center justify-center">
+          <input
+            type="checkbox"
+            checked={isSelected}
+            onChange={() => select(entry.path, true)}
+            onClick={(e) => e.stopPropagation()}
+            className={`w-3.5 h-3.5 rounded accent-blue-500 cursor-pointer
+              ${isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
+          />
+        </div>
+        <Icon
+          size={16}
+          className={`shrink-0 ${entry.is_dir ? 'text-yellow-400' : 'text-gray-400'}`}
+        />
+        <span
+          className={`text-sm truncate ${entry.is_hidden ? 'opacity-50' : ''} ${isSelected ? 'text-white' : 'text-gray-200'}`}
+        >
+          {entry.name}
+        </span>
+        {entry.is_readonly && (
+          <span className="text-[10px] text-gray-600 shrink-0">RO</span>
+        )}
+      </div>
+
+      {/* Tipo */}
+      <div className="w-16 text-xs text-gray-500 shrink-0 uppercase">
+        {entry.is_dir ? 'Carpeta' : (entry.extension ?? '—')}
+      </div>
+
+      {/* Tamaño */}
+      <div className="w-20 text-xs text-right shrink-0 tabular-nums">
+        {entry.is_dir ? (
+          sizeValue != null ? (
+            <span className="text-gray-300">{formatBytes(sizeValue)}</span>
+          ) : scanning ? (
+            <Loader2 size={12} className="inline animate-spin text-blue-400" />
+          ) : (
+            <span className="text-gray-600">—</span>
+          )
+        ) : (
+          <span className="text-gray-300">{formatBytes(entry.size_bytes)}</span>
+        )}
+      </div>
+
+      {/* % en directorio */}
+      <div className="w-10 shrink-0">
+        {pct !== null ? (
+          <div className="flex items-center gap-1">
+            <div className="flex-1 h-1 rounded-full bg-explorer-border overflow-hidden">
+              <div
+                className={`h-full rounded-full ${pct > 70 ? 'bg-red-500' : pct > 40 ? 'bg-amber-500' : 'bg-blue-400'}`}
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+            <span className="text-[10px] text-gray-600 w-7 text-right tabular-nums">
+              {pct < 1 ? '<1' : Math.round(pct)}%
+            </span>
+          </div>
+        ) : null}
+      </div>
+
+      {/* Barra de tamaño relativa */}
+      <div className="w-20 shrink-0">
+        <SizeBar value={sizeValue} max={maxSize} />
+      </div>
+
+      {/* Fecha modificación */}
+      <div className="w-36 text-xs text-gray-500 shrink-0 tabular-nums">
+        {formatDate(entry.modified_at)}
+      </div>
+    </div>
+  )
+}

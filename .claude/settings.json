@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install*)",
+      "Bash(npm run *)",
+      "Bash(npm create *)",
+      "Bash(npx *)",
+      "Bash(cargo *)",
+      "Bash(git *)",
+      "Bash(ls *)",
+      "Bash(mkdir *)",
+      "Bash(rm *)",
+      "Bash(cp *)",
+      "Bash(mv *)",
+      "Bash(node *)",
+      "Bash(rustup *)",
+      "Bash(echo *)"
+    ],
+    "deny": []
+  },
+  "env": {
+    "RUST_LOG": "debug"
+  }
+}

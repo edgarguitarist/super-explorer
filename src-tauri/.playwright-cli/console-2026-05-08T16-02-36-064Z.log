@@ -1,0 +1,6 @@
+Total messages: 5 (Errors: 1, Warnings: 0)
+Returning 3 messages for level "info"
+
+[LOG] %c Console Ninja extension is connected to Vite, background: rgb(30,30,30); color: rgb(255,213,92) see https://tinyurl.com/2vt8jxzw for more info. @ :0
+[INFO] %cDownload the React DevTools for a better development experience: https://reactjs.org/link/react-devtools font-weight:bold @ http://localhost:1420/node_modules/.vite/deps/chunk-WERSD76P.js?v=bd09cd8e:21550
+[ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:1420/favicon.ico:0

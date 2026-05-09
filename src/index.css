@@ -1,0 +1,142 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* ── Tema oscuro ── */
+  :root,
+  .dark {
+    --background: 224 45% 6%;
+    --foreground: 210 28% 93%;
+
+    --primary: 215 90% 62%;
+    --primary-foreground: 224 45% 6%;
+
+    --secondary: 224 32% 14%;
+    --secondary-foreground: 210 24% 82%;
+
+    --muted: 224 32% 12%;
+    --muted-foreground: 215 18% 52%;
+
+    --accent: 224 32% 17%;
+    --accent-foreground: 210 28% 93%;
+
+    --popover: 224 40% 8%;
+    --popover-foreground: 210 28% 93%;
+
+    --border: 224 24% 22%;
+    --ring: 215 90% 62%;
+
+    --radius: 0.5rem;
+
+    /* Explorador — oscuro */
+    --explorer-bg:       224 45% 6%;    /* #080d18 navy muy profundo */
+    --explorer-surface:  224 38% 10%;   /* #0e1628 superficie sobre bg */
+    --explorer-hover:    224 30% 16%;   /* #1a2338 hover sutil */
+    --explorer-selected: 215 78% 24%;   /* #0d2e6b selección azul */
+    --explorer-border:   224 24% 22%;   /* #252e47 borde visible */
+    --explorer-text:     210 28% 93%;   /* #e5eaf2 texto casi blanco */
+    --explorer-muted:    215 18% 52%;   /* #697b9a texto secundario */
+    --explorer-accent:   215 90% 62%;   /* #3d8bf0 azul vivo */
+  }
+
+  /* ── Tema claro ── */
+  .light {
+    --background: 0 0% 100%;
+    --foreground: 222 40% 10%;
+
+    --primary: 217 88% 46%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 220 16% 93%;
+    --secondary-foreground: 222 40% 18%;
+
+    --muted: 220 16% 93%;
+    --muted-foreground: 220 12% 40%;
+
+    --accent: 220 16% 88%;
+    --accent-foreground: 222 40% 12%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 40% 10%;
+
+    --border: 220 14% 78%;
+    --ring: 217 88% 46%;
+
+    --radius: 0.5rem;
+
+    /* Explorador — claro */
+    --explorer-bg:       0 0% 100%;     /* blanco puro */
+    --explorer-surface:  220 20% 96%;   /* #f1f3f7 superficie con tinte azul */
+    --explorer-hover:    220 18% 91%;   /* #e3e7ef hover claramente visible */
+    --explorer-selected: 217 88% 90%;   /* #c4d9fb selección azul pastel */
+    --explorer-border:   220 14% 75%;   /* #b3bece borde con buen contraste */
+    --explorer-text:     222 40% 8%;    /* #0d1120 casi negro — máximo contraste */
+    --explorer-muted:    220 12% 38%;   /* #596070 gris medio legible */
+    --explorer-accent:   217 88% 46%;   /* #186fde azul fuerte sobre blanco */
+  }
+
+  * {
+    box-sizing: border-box;
+    border-color: hsl(var(--border));
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  body {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family:
+      -apple-system,
+      BlinkMacSystemFont,
+      'Segoe UI',
+      system-ui,
+      sans-serif;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  /* Scrollbar personalizado */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--border));
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.5);
+  }
+}
+
+@layer components {
+  /* Panel de vista previa: ancho dinámico vía CSS variable */
+  .preview-panel {
+    width: var(--panel-w, 300px);
+  }
+}
+
+@layer utilities {
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
