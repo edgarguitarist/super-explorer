@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { formatBytes } from '@/lib/format'
 import { useExplorerStore } from '@/stores/explorerStore'
@@ -36,6 +36,7 @@ export function FileGridItem({
   const scanning = useScanStore((s) => s.scans[entry.path]?.status === 'scanning')
   const isSelected = selectedPaths.has(entry.path)
   const thumb = useThumbnail(entry.path, entry.extension)
+  const [videoFailed, setVideoFailed] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
   const sizeValue = entry.cached_size_bytes ?? entry.size_bytes
@@ -99,15 +100,15 @@ export function FileGridItem({
             onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
           />
         )}
-        {thumb.type === 'video' && thumb.firstFrame && (
+        {thumb.type === 'video' && !videoFailed && (
           <VideoThumbnail
-            firstFrame={thumb.firstFrame}
-            frames={thumb.frames}
+            src={thumb.url}
             alt={entry.name}
             className="w-full h-full object-cover"
+            onError={() => setVideoFailed(true)}
           />
         )}
-        {(thumb.type === 'none' || (thumb.type === 'video' && !thumb.firstFrame)) && (
+        {(thumb.type === 'none' || videoFailed) && (
           <FileIcon ext={entry.extension} isDir={entry.is_dir} size={iconSize} />
         )}
         {entry.is_hidden && (
