@@ -10,4 +10,4 @@ Consulta el archivo CLAUDE.md y reporta:
 3. Qué tareas están ⏳ pendientes
 4. Cuál es el siguiente paso recomendado
 
-Lee `E:\workspace\super-explorer\.claude\CLAUDE.md` sección "Iteraciones" para el estado actualizado.
+Lee `C:\workspace\personal\super-explorer\.claude\CLAUDE.md` sección "Iteraciones" para el estado actualizado.
