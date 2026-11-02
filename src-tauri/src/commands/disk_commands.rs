@@ -1,11 +1,10 @@
 use crate::models::{DiskInfo, DriveInfo};
+use crate::services::mtp;
 use sysinfo::Disks;
 
 #[tauri::command]
-pub fn list_drives() -> Result<Vec<DriveInfo>, String> {
-    let disks = Disks::new_with_refreshed_list();
-
-    let drives: Vec<DriveInfo> = disks
+pub async fn list_drives() -> Result<Vec<DriveInfo>, String> {
+    let mut drives: Vec<DriveInfo> = Disks::new_with_refreshed_list()
         .iter()
         .map(|disk| {
             let total = disk.total_space();
@@ -26,11 +25,19 @@ pub fn list_drives() -> Result<Vec<DriveInfo>, String> {
         })
         .collect();
 
+    // Celulares por MTP: si fallan, igual se muestran los discos.
+    if let Ok(phones) = mtp::run(mtp::drives).await {
+        drives.extend(phones);
+    }
+
     Ok(drives)
 }
 
 #[tauri::command]
-pub fn get_disk_info(drive: String) -> Result<DiskInfo, String> {
+pub async fn get_disk_info(drive: String) -> Result<DiskInfo, String> {
+    if mtp::is_mtp(&drive) {
+        return mtp::run(move || mtp::disk_info(&drive)).await;
+    }
     let disks = Disks::new_with_refreshed_list();
 
     let disk = disks

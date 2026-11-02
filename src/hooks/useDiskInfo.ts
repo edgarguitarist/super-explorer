@@ -12,8 +12,11 @@ export function useDrives() {
 
 export function useDiskInfo() {
   const { currentPath } = useExplorerStore()
-  // Extraer la letra del drive del path actual (e.g., "C:\Users" → "C:")
-  const drive = currentPath.match(/^([A-Za-z]:)/)?.[1] ?? 'C:'
+  // Extraer la letra del drive del path actual (e.g., "C:\Users" → "C:"), o el
+  // almacenamiento del celular ("mtp:\POCO\Interno\DCIM" → "mtp:\POCO\Interno")
+  const drive = currentPath.match(/^mtp:\\[^\\]+\\[^\\]+/i)?.[0]
+    ?? currentPath.match(/^([A-Za-z]:)/)?.[1]
+    ?? 'C:'
 
   return useQuery({
     queryKey: ['diskInfo', drive],

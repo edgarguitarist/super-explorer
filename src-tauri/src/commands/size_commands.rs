@@ -9,6 +9,9 @@ pub async fn scan_folder_size(
     state: State<'_, DbState>,
     app: AppHandle,
 ) -> Result<FolderSizeResult, String> {
+    if crate::services::mtp::is_mtp(&path) {
+        return Err("El tamaño de carpetas no está disponible en el celular".to_string());
+    }
     // Revisar caché primero
     let cached = {
         let conn = state.0.lock().map_err(|e| e.to_string())?;

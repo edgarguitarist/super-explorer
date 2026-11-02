@@ -57,6 +57,10 @@ export const tauriApi = {
   readTextFile: (path: string) =>
     invoke<string>('read_text_file', { path }),
 
+  /** Copia un archivo del celular a la carpeta temporal y devuelve la ruta local. */
+  mtpFetch: (path: string) =>
+    invoke<string>('mtp_fetch', { path }),
+
   openFile: (path: string) =>
     invoke<void>('open_file', { path }),
 

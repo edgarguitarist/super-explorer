@@ -1,5 +1,6 @@
 use crate::db::connection::DbState;
 use crate::models::FileEntry;
+use crate::services::mtp;
 use rusqlite::Connection;
 use std::fs;
 use tauri::State;
@@ -101,7 +102,10 @@ pub fn list_directory_impl(path: &str, conn: Option<&Connection>) -> Result<Vec<
 }
 
 #[tauri::command]
-pub fn list_directory(path: String, state: State<'_, DbState>) -> Result<Vec<FileEntry>, String> {
+pub async fn list_directory(path: String, state: State<'_, DbState>) -> Result<Vec<FileEntry>, String> {
+    if mtp::is_mtp(&path) {
+        return mtp::run(move || mtp::list(&path)).await;
+    }
     let conn = state.0.lock().map_err(|e| e.to_string())?;
     list_directory_impl(&path, Some(&conn))
 }
@@ -139,8 +143,25 @@ pub fn get_file_info(path: String) -> Result<FileEntry, String> {
 
 const TEXT_SIZE_LIMIT: u64 = 2 * 1024 * 1024; // 2 MB
 
+/// Copia un archivo del celular a la carpeta temporal y devuelve la ruta local
+/// (para vistas previas, que necesitan un archivo en disco).
 #[tauri::command]
-pub fn read_text_file(path: String) -> Result<String, String> {
+pub async fn mtp_fetch(path: String) -> Result<String, String> {
+    mtp::run(move || mtp::fetch(&path)).await
+}
+
+/// Ruta local utilizable: la misma, o la copia temporal si viene del celular.
+async fn local_path(path: String) -> Result<String, String> {
+    if mtp::is_mtp(&path) {
+        mtp_fetch(path).await
+    } else {
+        Ok(path)
+    }
+}
+
+#[tauri::command]
+pub async fn read_text_file(path: String) -> Result<String, String> {
+    let path = local_path(path).await?;
     let p = std::path::Path::new(&path);
     let meta = fs::metadata(p).map_err(|e| format!("No se puede acceder al archivo: {}", e))?;
 
@@ -162,7 +183,8 @@ pub fn read_text_file(path: String) -> Result<String, String> {
 
 /// Abre un archivo con la aplicación predeterminada del sistema
 #[tauri::command]
-pub fn open_file(path: String) -> Result<(), String> {
+pub async fn open_file(path: String) -> Result<(), String> {
+    let path = local_path(path).await?;
     open::that(&path).map_err(|e| e.to_string())
 }
 

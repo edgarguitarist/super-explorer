@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import { convertFileSrc } from '@tauri-apps/api/core'
 import { File, FileImage, Folder, Music } from 'lucide-react'
+import { useFileSrc } from '@/hooks/useFileSrc'
 import { formatBytes, formatDate } from '@/lib/format'
 import { useSelectedEntry } from '@/hooks/useSelectedEntry'
 import { IMG_EXTS, VIDEO_EXTS } from '@/hooks/useThumbnail'
@@ -19,6 +19,13 @@ const AUDIO_EXTS = new Set(['mp3', 'wav', 'flac', 'aac', 'm4a', 'ogg'])
 
 export function PreviewPanel() {
   const entry = useSelectedEntry()
+  const ext = (entry?.extension ?? '').toLowerCase()
+  const isImage = IMG_EXTS.has(ext)
+  const isVideo = VIDEO_EXTS.has(ext)
+  const isAudio = AUDIO_EXTS.has(ext)
+  // Solo se pide (y, si es del celular, se copia) lo que se va a mostrar.
+  const src = useFileSrc(entry && !entry.is_dir && (isImage || isVideo || isAudio) ? entry.path : null)
+
   if (!entry) {
     return (
       <aside className="preview-panel shrink-0 flex flex-col items-center justify-center bg-explorer-surface border-l border-explorer-border">
@@ -30,12 +37,7 @@ export function PreviewPanel() {
     )
   }
 
-  const ext = (entry.extension ?? '').toLowerCase()
-  const isImage = IMG_EXTS.has(ext)
-  const isVideo = VIDEO_EXTS.has(ext)
-  const isAudio = AUDIO_EXTS.has(ext)
   const isText = !entry.is_dir && !isImage && !isVideo && !isAudio && TEXT_EXTS.has(ext)
-  const src = !entry.is_dir ? convertFileSrc(entry.path) : ''
   const sizeValue = entry.cached_size_bytes ?? entry.size_bytes
 
   if (isText) {
@@ -71,7 +73,10 @@ export function PreviewPanel() {
     <aside className="preview-panel shrink-0 flex flex-col bg-explorer-surface border-l border-explorer-border overflow-hidden">
       {/* Área de preview multimedia */}
       <div className="flex-1 flex items-center justify-center bg-black/20 overflow-hidden min-h-0">
-        {isImage && (
+        {(isImage || isVideo || isAudio) && !src && (
+          <p className="text-[11px] text-muted-foreground animate-pulse">Copiando del celular…</p>
+        )}
+        {isImage && src && (
           <img
             key={entry.path}
             src={src}
@@ -81,10 +86,10 @@ export function PreviewPanel() {
             onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
           />
         )}
-        {isVideo && (
+        {isVideo && src && (
           <VideoPlayer key={entry.path} src={src} className="w-full h-full" />
         )}
-        {isAudio && (
+        {isAudio && src && (
           <AudioPreview key={entry.path} src={src} name={entry.name} ext={ext} />
         )}
         {!isImage && !isVideo && !isAudio && (

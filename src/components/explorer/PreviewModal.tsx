@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { convertFileSrc } from '@tauri-apps/api/core'
+import { useFileSrc } from '@/hooks/useFileSrc'
 import type { FileEntry } from '@/types/fs'
 
 const IMG_EXTS = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg', 'ico', 'avif'])
@@ -26,7 +26,7 @@ export function PreviewModal({ entry, mediaEntries, onClose }: PreviewModalProps
   const current = mediaEntries[idx] ?? entry
   const ext = (current.extension ?? '').toLowerCase()
   const isImage = IMG_EXTS.has(ext)
-  const src = convertFileSrc(current.path)
+  const src = useFileSrc(current.path)
   const canPrev = idx > 0
   const canNext = idx < mediaEntries.length - 1
 

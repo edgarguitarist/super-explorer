@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useEffect, useRef } from 'react'
 import { listen } from '@tauri-apps/api/event'
 import { tauriApi } from '@/lib/tauri'
+import { isMtpPath } from '@/lib/utils'
 import { useExplorerStore } from '@/stores/explorerStore'
 import { useScanStore } from '@/stores/scanStore'
 import type { FileEntry, SortDirection, SortField } from '@/types/fs'
@@ -65,7 +66,8 @@ export function useFileList() {
   // Al cargar datos, escanea todas las carpetas sin tamaño en paralelo.
   // setQueryData actualiza la entrada individualmente — sin re-fetch adicional.
   useEffect(() => {
-    if (!query.data) return
+    // En el celular no se calculan tamaños: recorrer MTP carpeta por carpeta es muy lento.
+    if (!query.data || isMtpPath(currentPath)) return
 
     const uncachedDirs = query.data.filter((e) => {
       if (!e.is_dir || e.cached_size_bytes != null) return false
@@ -98,6 +100,7 @@ export function useFileList() {
   // Al cambiar de directorio: el anterior se reemplaza automáticamente en Rust.
   // Al desmontar: detiene el watch.
   useEffect(() => {
+    if (isMtpPath(currentPath)) return
     tauriApi.watchDirectory(currentPath).catch(() => {
       // El watcher es best-effort — si falla (ej. sin permisos), se ignora silenciosamente
     })

@@ -35,6 +35,7 @@ pub fn run() {
             commands::watch_commands::unwatch_directory,
             commands::watch_commands::invalidate_path_cache,
             commands::fs_commands::read_text_file,
+            commands::fs_commands::mtp_fetch,
             commands::fs_commands::open_file,
             commands::fs_commands::reveal_in_explorer,
             commands::fs_commands::delete_entries,

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { convertFileSrc } from '@tauri-apps/api/core'
+import { isMtpPath } from '@/lib/utils'
 import { useSettingsStore } from '@/stores/settingsStore'
 
 export const IMG_EXTS = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg', 'ico', 'avif'])
@@ -205,7 +206,12 @@ export function useThumbnail(path: string, ext: string | null): ThumbnailState {
   const normExt = (ext ?? '').toLowerCase()
   const cacheKey = `${path}:${videoFrameCount}`
 
+  // shortcut: sin miniaturas para el celular (habría que copiar cada foto); WPD trae
+  // miniaturas propias (WPD_RESOURCE_THUMBNAIL) si algún día hacen falta.
+  const mtp = isMtpPath(path)
+
   const [state, setState] = useState<ThumbnailState>(() => {
+    if (mtp) return { type: 'none' }
     if (IMG_EXTS.has(normExt)) return { type: 'image', url: convertFileSrc(path) }
     if (!VIDEO_EXTS.has(normExt)) return { type: 'none' }
     const cached = frameCache.get(cacheKey)
@@ -215,7 +221,7 @@ export function useThumbnail(path: string, ext: string | null): ThumbnailState {
   })
 
   useEffect(() => {
-    if (!VIDEO_EXTS.has(normExt)) return
+    if (mtp || !VIDEO_EXTS.has(normExt)) return
 
     const cached = frameCache.get(cacheKey)
     if (cached !== undefined) {

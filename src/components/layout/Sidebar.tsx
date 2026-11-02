@@ -1,5 +1,6 @@
-import { Bookmark, HardDrive, Laptop, Star, Trash2, X } from 'lucide-react'
+import { Bookmark, HardDrive, Laptop, Smartphone, Star, Trash2, X } from 'lucide-react'
 import { formatBytes } from '@/lib/format'
+import { isMtpPath } from '@/lib/utils'
 import { useDrives } from '@/hooks/useDiskInfo'
 import { useBookmarks } from '@/hooks/useBookmarks'
 import { useExplorerStore } from '@/stores/explorerStore'
@@ -10,6 +11,7 @@ import type { DriveInfo } from '@/types/fs'
 function DriveItem({ drive }: { drive: DriveInfo }) {
   const { currentPath, navigate } = useExplorerStore()
   const isActive = currentPath.toUpperCase().startsWith(drive.mount_point.toUpperCase())
+  const isPhone = isMtpPath(drive.mount_point)
   const usedPercent = drive.total_bytes > 0
     ? (drive.used_bytes / drive.total_bytes) * 100
     : 0
@@ -20,10 +22,14 @@ function DriveItem({ drive }: { drive: DriveInfo }) {
       className={`w-full flex flex-col gap-1 px-3 py-2 rounded text-left transition-colors
         ${isActive ? 'bg-explorer-selected text-explorer-text' : 'text-explorer-text/70 hover:bg-explorer-hover hover:text-explorer-text'}`}
     >
-      <div className="flex items-center gap-2">
-        <HardDrive size={14} className={isActive ? 'text-explorer-accent' : 'text-explorer-muted'} />
-        <span className="text-sm font-medium">{drive.mount_point}</span>
-        <span className="ml-auto text-xs text-explorer-muted">{drive.drive_type}</span>
+      <div className="flex items-center gap-2 min-w-0">
+        {isPhone
+          ? <Smartphone size={14} className={`shrink-0 ${isActive ? 'text-explorer-accent' : 'text-explorer-muted'}`} />
+          : <HardDrive size={14} className={`shrink-0 ${isActive ? 'text-explorer-accent' : 'text-explorer-muted'}`} />}
+        <span className="text-sm font-medium truncate" title={drive.name}>
+          {isPhone ? drive.name : drive.mount_point}
+        </span>
+        {!isPhone && <span className="ml-auto text-xs text-explorer-muted">{drive.drive_type}</span>}
       </div>
       <div className="flex items-center gap-2 pl-5">
         <div className="flex-1 h-1 rounded-full bg-explorer-border overflow-hidden">
