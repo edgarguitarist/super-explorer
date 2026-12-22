@@ -18,7 +18,6 @@ auditorías de disco rápidas.
 | tauri | 2.x | Bridge nativo Rust ↔ WebView |
 | rusqlite | 0.31 | SQLite embebido para caché |
 | tokio | 1.x | Runtime async |
-| walkdir | 2.x | Traversal eficiente de directorios |
 | rayon | 1.x | Paralelismo para cálculo de tamaños |
 | notify | 6.x | Watch de cambios del filesystem |
 | serde / serde_json | 1.x | Serialización de datos |
@@ -70,7 +69,6 @@ super-explorer/
 │   │   │   ├── ColumnHeader.tsx   ← Headers ordenables
 │   │   │   └── ContextMenu.tsx    ← Menú contextual clic derecho
 │   │   ├── analytics/
-│   │   │   ├── DiskUsageChart.tsx ← Treemap Recharts
 │   │   │   ├── SizeBar.tsx        ← Barra % del total del disco
 │   │   │   └── ScanProgress.tsx   ← Progreso del escaneo async
 │   │   └── ui/
@@ -87,11 +85,11 @@ super-explorer/
 │   │   ├── useKeyboard.ts      ← Navegación por teclado
 │   │   └── useDiskInfo.ts      ← Drives disponibles
 │   ├── types/
-│   │   ├── fs.ts               ← FileEntry, FolderSizeResult, DiskInfo
-│   │   └── tauri.ts            ← Tipos de respuestas de comandos
+│   │   └── fs.ts               ← FileEntry, FolderSizeResult, DiskInfo
 │   ├── lib/
 │   │   ├── tauri.ts            ← invoke() wrappers tipados
 │   │   └── format.ts           ← formatBytes, formatDate
+│   ├── tests/                  ← Vitest + Testing Library
 │   ├── App.tsx
 │   └── main.tsx
 │
@@ -116,14 +114,11 @@ super-explorer/
 │   │   │   └── disk_info.rs    ← Struct DiskInfo
 │   │   └── services/
 │   │       ├── mod.rs
-│   │       ├── scanner.rs      ← walkdir + rayon + progress events
+│   │       ├── scanner.rs      ← rayon + progress events
 │   │       └── watcher.rs      ← notify para cambios en vivo
 │   ├── Cargo.toml
 │   └── tauri.conf.json
 │
-├── tests/
-│   ├── components/             ← Vitest + Testing Library
-│   └── stores/
 ├── package.json
 ├── vite.config.ts
 ├── vitest.config.ts
@@ -135,7 +130,7 @@ super-explorer/
 ## Esquema SQLite
 
 ```sql
--- Caché de tamaños de carpetas (invalidar si > 30 min o cambio detectado)
+-- Caché de tamaños de carpetas (caduca a los 7 días o por invalidación explícita)
 CREATE TABLE IF NOT EXISTS folder_size_cache (
     path        TEXT PRIMARY KEY,
     size_bytes  INTEGER NOT NULL,
@@ -190,9 +185,9 @@ Usuario hace clic en "Escanear"
     ↓
 Frontend: invoke("scan_folder_size", { path })
     ↓
-Rust: revisa SQLite (< 30 min y is_complete = 1)
+Rust: revisa SQLite (< 7 días y is_complete = 1)
     ├── HIT  → retorna inmediatamente desde caché
-    └── MISS → inicia walkdir en rayon thread pool
+    └── MISS → recorre la carpeta en el thread pool de rayon
                     ↓
             Emite "scan:progress" cada 500ms
             { path, current_bytes, file_count, dir_count }
@@ -251,46 +246,9 @@ cd src-tauri && cargo fmt
 
 ---
 
-## Iteraciones
+## Pendientes
 
-### Iteración 1 — Scaffold + Navegación Básica  ← ACTUAL
-- [x] Configurar .claude/CLAUDE.md y settings.json
-- [ ] Inicializar proyecto Tauri 2 + React + TypeScript + Vite
-- [ ] Configurar Tailwind CSS
-- [ ] Tipos TypeScript: FileEntry, DriveInfo, DiskInfo
-- [ ] Rust: list_directory, list_drives, get_disk_info
-- [ ] Componentes: AppShell, Sidebar, FileList, PathBar, StatusBar
-- [ ] Store: explorerStore (ruta, selección, ordenamiento, modo vista)
-- [ ] Navegación doble clic en carpetas
-- [ ] Ordenar por nombre / fecha / tamaño de archivo
-- [ ] Tests unitarios básicos Rust + frontend
-
-### Iteración 2 — Escaneo de Tamaños + Caché SQLite
-- [ ] Setup SQLite con rusqlite en Tauri
-- [ ] Migraciones automáticas al iniciar
-- [ ] scan_folder_size con rayon + progress events
-- [ ] Store: scanStore (progreso, resultados en vuelo)
-- [ ] ScanProgress component
-- [ ] Caché con invalidación por tiempo (30 min)
-- [ ] Ordenar por tamaño recursivo
-- [ ] SizeBar component
-
-### Iteración 3 — Analytics + Visualización
-- [ ] Treemap Recharts (top carpetas)
-- [ ] Vista "top 10 más grandes"
-- [ ] Histograma distribución por extensión
-
-### Iteración 4 — UX Avanzada
-- [ ] Búsqueda en tiempo real
-- [ ] Menú contextual
-- [ ] Bookmarks
-- [ ] Historial atrás/adelante
-
-### Iteración 5 — Pulido y Performance
-- [ ] Virtualización completa con react-virtual
-- [ ] Filesystem watcher con notify
-- [ ] Exportar reporte CSV/JSON
-- [ ] Instalador Windows .msi
+Las fases pendientes están en `ROADMAP.md`.
 
 ---
 
